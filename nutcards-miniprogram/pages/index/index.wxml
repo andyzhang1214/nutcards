@@ -1,0 +1,208 @@
+<view class="home">
+  <!-- 顶部横幅：无品牌文字，图片下方留白 -->
+  <view class="banner">
+    <image class="banner-img" src="{{shop.banner}}" mode="aspectFill"/>
+  </view>
+
+  <!-- 内容区 -->
+  <view class="content">
+    <!-- 用户资料卡（登录入口已收敛到「我的」页） -->
+    <view class="profile-card">
+      <view class="avatar-box">
+        <image wx:if="{{user.avatar}}" class="avatar" src="{{user.avatar}}" mode="aspectFill"/>
+        <view wx:else class="avatar avatar-empty">👤</view>
+      </view>
+      <view class="profile-main">
+        <view class="user-name" wx:if="{{user.loggedIn}}">{{user.name}}</view>
+        <view class="user-name muted" wx:else>未登录</view>
+        <view class="coupon-line" bindtap="goCoupons" wx:if="{{user.loggedIn}}">
+          <text class="coupon-icon">券</text>
+          <text class="coupon-text">{{couponCount}} 张优惠券可用</text>
+          <text class="arrow">></text>
+        </view>
+        <view class="login-hint" bindtap="goLogin" wx:else>未登录 · 微信快捷登录 ›</view>
+      </view>
+    </view>
+
+    <!-- 会员卡（次卡 banner）：未登录时点击直接微信快捷登录，不再跳转我的页 -->
+    <view wx:if="{{!user.loggedIn}}" class="member-card mc-tip" bindtap="goLogin">
+      <view class="mc-main">
+        <view class="mc-name">会员卡</view>
+        <view class="mc-valid muted">微信快捷登录 · 立即登录 ›</view>
+      </view>
+    </view>
+
+    <view wx:elif="{{cardStatus.hasCard}}" class="member-card">
+      <view class="mc-main">
+        <view class="mc-big" wx:if="{{cardStatus.remainTimes != null}}">{{cardStatus.remainTimes}}<text class="mc-unit">次</text></view>
+        <view class="mc-valid" wx:if="{{cardStatus.expireAt}}">有效期至{{cardStatus.expireAt}}</view>
+        <view class="mc-valid" wx:else>路亚垂钓</view>
+      </view>
+      <view class="mc-btn" bindtap="openRecharge">充值</view>
+    </view>
+
+    <view wx:else class="member-card mc-empty">
+      <view class="mc-main">
+        <view class="mc-name">暂无次卡</view>
+        <view class="mc-valid muted">还没有购买次卡哦</view>
+      </view>
+      <view class="mc-btn" bindtap="openRecharge">购买次卡</view>
+    </view>
+
+    <!-- 买单：次卡消费 / 现场消费 -->
+    <view class="pay-grid">
+      <view class="pay-card" bindtap="goPay">
+        <view class="pay-text">
+          <view class="pay-title">次卡消费</view>
+          <view class="pay-sub">刷卡/核销</view>
+        </view>
+        <view class="pay-icon">💳</view>
+      </view>
+      <view class="pay-card" bindtap="openSpotPay">
+        <view class="pay-text">
+          <view class="pay-title">现场消费</view>
+          <view class="pay-sub">按金额支付</view>
+        </view>
+        <view class="pay-icon">💰</view>
+      </view>
+    </view>
+
+    <!-- 鱼讯入口：本周鱼讯 / 历史鱼讯 两个 banner -->
+    <view class="fish-grid">
+      <view class="fish-item {{fishNotice ? '' : 'fish-item-off'}}" bindtap="openFishNotice">
+        <text class="fish-label">🎣 本周鱼讯</text>
+        <view class="fish-arrow">›</view>
+      </view>
+      <view class="fish-item" bindtap="openFishHistory">
+        <text class="fish-label">📜 历史鱼讯</text>
+        <view class="fish-arrow">›</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 充值弹层 -->
+  <view class="sheet-mask {{showRecharge ? 'show' : ''}}" bindtap="closeRecharge"></view>
+  <view class="sheet {{showRecharge ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">购买次卡</text>
+      <text class="sheet-close" bindtap="closeRecharge">✕</text>
+    </view>
+    <view class="pack-grid">
+      <view class="pack {{item.times === selTimes ? 'active' : ''}}"
+            wx:for="{{packs}}" wx:key="times"
+            data-i="{{index}}" bindtap="selectPack">
+        <view class="pack-times">+{{item.times}}次</view>
+        <view class="pack-price">¥{{item.price}}</view>
+        <view class="pack-discount" wx:if="{{item.discount > 0}}">-¥{{item.discount}}</view>
+      </view>
+    </view>
+    <!-- 套餐自带优惠：不可叠加优惠券 -->
+    <view class="coupon-pick" wx:if="{{couponLocked}}">
+      <view class="cp-head"><text class="cp-label">优惠券</text></view>
+      <view class="cp-locked muted">该套餐已享优惠，不可叠加优惠券</view>
+    </view>
+    <!-- 优惠券抵扣 -->
+    <view class="coupon-pick" wx:if="{{usableCoupons.length > 0}}">
+      <view class="cp-head">
+        <text class="cp-label">优惠券</text>
+        <text class="cp-clear" wx:if="{{selCouponIndex > -1}}" bindtap="clearCoupon">不使用</text>
+      </view>
+      <scroll-view scroll-x class="cp-scroll" enhanced show-scrollbar="{{false}}">
+        <view class="coupon-chip {{selCouponIndex === index ? 'active' : ''}}"
+              wx:for="{{usableCoupons}}" wx:key="id"
+              data-i="{{index}}" bindtap="selectCoupon">
+          <view class="chip-name">{{item.name}}</view>
+          <view class="chip-desc">{{item.discountText}}</view>
+        </view>
+      </scroll-view>
+    </view>
+    <view class="sheet-amount">
+      <text class="amount-label">充值金额</text>
+      <view class="amount-right">
+        <text class="amount-origin" wx:if="{{savingPrice > 0}}">¥{{selPrice}}</text>
+        <text class="amount-num">¥{{payPrice}}</text>
+      </view>
+    </view>
+    <view class="coupon-saving" wx:if="{{savingPrice > 0}}">🎉 已优惠 ¥{{savingPrice}}</view>
+    <button class="pay-btn" bindtap="confirmPay">购买{{payPrice > 0 ? ' ¥' + payPrice : ''}}</button>
+    <view class="sheet-tip">支付由微信提供安全保障</view>
+  </view>
+
+  <!-- 鱼讯详情弹层 -->
+  <view class="sheet-mask {{showFishNotice ? 'show' : ''}}" bindtap="closeFishNotice"></view>
+  <view class="sheet fish-sheet {{showFishNotice ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">🎣 {{fishNotice.title}}</text>
+      <text class="sheet-close" bindtap="closeFishNotice">✕</text>
+    </view>
+    <scroll-view class="fish-content" scroll-y>
+      <text class="fish-text">{{fishNotice.content}}</text>
+      <view class="fish-time muted">{{fishNotice.createdAt}}</view>
+    </scroll-view>
+    <button class="fish-history-btn" bindtap="openFishHistory">📜 历史鱼讯</button>
+  </view>
+
+  <!-- 现场消费弹层 -->
+  <view class="sheet-mask {{showSpot ? 'show' : ''}}" bindtap="closeSpotPay"></view>
+  <view class="sheet {{showSpot ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">现场消费</text>
+      <text class="sheet-close" bindtap="closeSpotPay">✕</text>
+    </view>
+    <view class="spot-products" wx:if="{{spotProducts.length > 0}}">
+      <view class="spot-product {{selSpotProductIndex === index ? 'active' : ''}}"
+            wx:for="{{spotProducts}}" wx:key="id" data-i="{{index}}" bindtap="selectSpotProduct">
+        <view class="sp-name">{{item.name}}</view>
+        <view class="sp-price">¥{{item.priceText}}</view>
+      </view>
+    </view>
+    <view class="spot-row">
+      <text class="spot-symbol">¥</text>
+      <input class="spot-input" type="digit" placeholder="请输入消费金额" value="{{spotAmount}}" bindinput="onSpotInput"/>
+    </view>
+    <!-- 优惠券（仅限普通消费/无限制） -->
+    <view class="coupon-pick" wx:if="{{spotUsableCoupons.length > 0}}">
+      <view class="cp-head">
+        <text class="cp-label">优惠券</text>
+        <text class="cp-clear" wx:if="{{spotSelCouponIndex > -1}}" bindtap="clearSpotCoupon">不使用</text>
+      </view>
+      <scroll-view scroll-x class="cp-scroll" enhanced show-scrollbar="{{false}}">
+        <view class="coupon-chip {{spotSelCouponIndex === index ? 'active' : ''}}"
+              wx:for="{{spotUsableCoupons}}" wx:key="id"
+              data-i="{{index}}" bindtap="selectSpotCoupon">
+          <view class="chip-name">{{item.name}}</view>
+          <view class="chip-desc">{{item.discountText}}</view>
+        </view>
+      </scroll-view>
+    </view>
+    <view class="sheet-amount" wx:if="{{spotPayPrice > 0}}">
+      <text class="amount-label">实付金额</text>
+      <view class="amount-right">
+        <text class="amount-origin" wx:if="{{spotSavingPrice > 0}}">¥{{spotAmount}}</text>
+        <text class="amount-num">¥{{spotPayPrice}}</text>
+      </view>
+    </view>
+    <view class="coupon-saving" wx:if="{{spotSavingPrice > 0}}">🎉 已优惠 ¥{{spotSavingPrice}}</view>
+    <button class="pay-btn" bindtap="confirmSpotPay">微信支付{{spotPayPrice > 0 ? ' ¥' + spotPayPrice : ''}}</button>
+    <view class="sheet-tip">按实际消费金额支付，不计次卡次数</view>
+  </view>
+
+  <!-- 历史鱼讯弹层：上滑到底自动加载更早内容 -->
+  <view class="sheet-mask {{showFishHistory ? 'show' : ''}}" bindtap="closeFishHistory"></view>
+  <view class="sheet fish-sheet {{showFishHistory ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">历史鱼讯</text>
+      <text class="sheet-close" bindtap="closeFishHistory">✕</text>
+    </view>
+    <scroll-view class="fish-history-scroll" scroll-y bindscrolltolower="loadHistory">
+      <view class="history-item" wx:for="{{fishHistory}}" wx:key="id">
+        <view class="history-title">🎣 {{item.title}}</view>
+        <text class="history-text">{{item.content}}</text>
+        <view class="fish-time muted">{{item.createdAt}}</view>
+      </view>
+      <view wx:if="{{fishHistory.length === 0 && !historyLoading}}" class="muted" style="padding:20rpx 0;text-align:center">暂无更早的鱼讯</view>
+      <view wx:if="{{historyLoading}}" class="muted" style="padding:16rpx 0;text-align:center">加载中...</view>
+      <view wx:if="{{!historyHasMore && fishHistory.length > 0}}" class="muted" style="padding:16rpx 0;text-align:center">— 已加载全部 —</view>
+    </scroll-view>
+  </view>
+</view>

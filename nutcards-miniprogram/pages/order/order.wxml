@@ -1,0 +1,57 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="empty">加载中...</view>
+
+  <block wx:else>
+    <!-- 赏金任务 -->
+    <view class="section">
+      <view class="sec-title">赏金任务</view>
+      <view wx:if="{{tasks.length === 0}}" class="empty-sm">暂无任务</view>
+      <view wx:for="{{tasks}}" wx:key="id" class="item">
+        <text class="num">{{index + 1}}.</text>
+        <view class="item-body">
+          <view class="item-title">{{item.title}}</view>
+          <view wx:if="{{item.description}}" class="item-desc">{{item.description}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 我的赏金 -->
+    <view class="section">
+      <view class="sec-title">我的赏金</view>
+      <view wx:if="{{!loggedIn}}" class="empty-sm">登录后查看我的赏金</view>
+      <view wx:elif="{{myBounties.length === 0}}" class="empty-sm">暂无赏金</view>
+      <block wx:else>
+        <view wx:for="{{myBounties}}" wx:key="id" class="item">
+          <text class="num">{{index + 1}}.</text>
+          <view class="item-body row-between">
+            <text class="item-label">{{item.label}}</text>
+            <text class="item-amount">{{item.amount}}</text>
+          </view>
+        </view>
+      </block>
+    </view>
+
+    <!-- 赏金排行榜：时间筛选 + 按标签分组 -->
+    <view class="section">
+      <view class="sec-title">赏金排行榜</view>
+      <view class="period-tabs">
+        <view wx:for="{{periods}}" wx:key="key"
+              class="period-tab {{period === item.key ? 'active' : ''}}"
+              data-period="{{item.key}}" bindtap="switchPeriod">{{item.label}}</view>
+      </view>
+      <view wx:if="{{leaderboard.length === 0}}" class="empty-sm">暂无排行</view>
+      <block wx:else>
+        <view wx:for="{{leaderboard}}" wx:key="label" wx:for-item="g" class="label-group">
+          <view class="label-name">{{g.label}}</view>
+          <view wx:for="{{g.rankings}}" wx:key="userId" class="item {{item.rank <= 3 ? 'rank-top' : ''}}">
+            <text class="num">{{item.rank}}.</text>
+            <view class="item-body row-between">
+              <text class="item-name">{{item.userName}}</text>
+              <text class="item-total">{{item.total}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+    </view>
+  </block>
+</view>

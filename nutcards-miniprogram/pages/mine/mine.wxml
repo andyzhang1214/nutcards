@@ -1,0 +1,207 @@
+<view class="page mine-page">
+  <!-- 头像区（未登录点击登录；已登录点击打开编辑资料弹层） -->
+  <view class="profile-area" bindtap="{{user.loggedIn ? 'openProfile' : 'goLogin'}}">
+    <view class="avatar-wrap">
+      <image wx:if="{{user.avatar}}" class="mine-avatar" src="{{user.avatar}}" mode="aspectFill"/>
+      <view wx:else class="mine-avatar mine-avatar-empty">👤</view>
+      <view wx:if="{{user.loggedIn}}" class="level-badge">{{user.level[0]}}</view>
+    </view>
+    <view class="mine-name" wx:if="{{user.loggedIn}}">{{user.name}}</view>
+    <view class="mine-name muted" wx:else>未登录</view>
+    <view wx:if="{{user.loggedIn}}" class="rights-tag">会员权益 · 点击修改昵称/头像</view>
+    <view wx:else class="rights-tag">点击登录</view>
+  </view>
+
+  <!-- 手机号展示已隐藏（赏金功能按手机号关联，仍可通过别处绑定） -->
+
+  <!-- 优惠券 -->
+  <view class="coupon-row-card" bindtap="openCoupons">
+    <view class="coupon-label">优惠券</view>
+    <view class="coupon-count"><text class="orange">{{couponCount}}</text> 张</view>
+    <text class="arrow">></text>
+  </view>
+
+  <!-- 功能菜单 -->
+  <view class="menu-grid">
+    <view class="menu-item" wx:for="{{menu}}" wx:key="index"
+          data-url="{{item.url}}" data-action="{{item.action}}" bindtap="nav">
+      <view class="menu-icon">{{item.icon}}</view>
+      <view class="menu-name">{{item.name}}</view>
+    </view>
+  </view>
+
+  <!-- 门店信息 -->
+  <view class="shop-info">
+    <view class="si-title" bindtap="goMap">
+      <text>{{shop.name}}</text>
+      <text class="arrow">></text>
+    </view>
+    <view class="si-row">
+      <text class="status">{{shop.status}}</text>
+      <text class="muted">{{shop.hours}}</text>
+    </view>
+    <view class="si-row" bindtap="goMap">
+      <text class="muted">📍 {{shop.address}}</text>
+      <text class="arrow">></text>
+    </view>
+    <view class="si-row" bindtap="call">
+      <text class="muted">📞 {{shop.phone}}</text>
+      <text class="arrow">></text>
+    </view>
+    <view class="si-row" bindtap="copyWx">
+      <text class="muted">💬 {{shop.wx}}</text>
+      <text class="arrow">></text>
+    </view>
+  </view>
+
+  <!-- 优惠券弹层 -->
+  <view class="sheet-mask {{showCoupons ? 'show' : ''}}" bindtap="closeCoupons"></view>
+  <view class="sheet coupon-sheet {{showCoupons ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">我的优惠券</text>
+      <text class="sheet-close" bindtap="closeCoupons">✕</text>
+    </view>
+    <view class="coupon-list">
+      <view class="coupon-item" wx:for="{{coupons}}" wx:key="id">
+        <view class="ci-main">
+          <view class="ci-name">{{item.name}}</view>
+          <view class="ci-sub muted">{{item.typeText}} · {{item.statusText}}</view>
+        </view>
+      </view>
+      <view wx:if="{{coupons.length === 0}}" class="muted" style="padding:10px 0">暂无已领取优惠券</view>
+
+      <view class="ci-section" wx:if="{{claimableCoupons.length > 0}}">可领取</view>
+      <view class="coupon-item claimable" wx:for="{{claimableCoupons}}" wx:key="id" data-code="{{item.code}}" bindtap="claimCoupon">
+        <view class="ci-main">
+          <view class="ci-name">{{item.name}}</view>
+          <view class="ci-sub muted">{{item.typeText}}</view>
+        </view>
+        <view class="ci-claim">领取</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 充值/消费记录弹层（共用 UI，标题根据来源区分） -->
+  <view class="sheet-mask {{showRechargeList ? 'show' : ''}}" bindtap="closeRechargeList"></view>
+  <view class="sheet records-sheet {{showRechargeList ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">{{recordListTitle}}</text>
+      <text class="sheet-close" bindtap="closeRechargeList">✕</text>
+    </view>
+    <view class="records-list">
+      <view wx:if="{{rechargeOrders.length === 0}}" class="muted" style="padding:10px 0">暂无记录</view>
+      <view class="record-item" wx:for="{{rechargeOrders}}" wx:key="id">
+        <view class="ri-main">
+          <view class="ri-title">{{item.title}}</view>
+          <view class="ri-sub muted" wx:if="{{item.sub}}">{{item.sub}}</view>
+          <view class="ri-sub muted" wx:if="{{item.sub2}}">{{item.sub2}}</view>
+        </view>
+        <view class="ri-right">
+          <view class="ri-amount" wx:if="{{item.amountText}}">{{item.amountText}}</view>
+          <view class="ri-status {{item.ok ? 'ok' : 'wait'}}" wx:if="{{item.statusText}}">{{item.statusText}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 卡片详情弹层 -->
+  <view class="sheet-mask {{showCardDetail ? 'show' : ''}}" bindtap="closeCardDetail"></view>
+  <view class="sheet card-sheet {{showCardDetail ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">我的次卡</text>
+      <text class="sheet-close" bindtap="closeCardDetail">✕</text>
+    </view>
+    <view wx:if="{{cardStatus && cardStatus.hasCard}}" class="card-detail">
+      <view class="cd-name">{{cardStatus.cardName}}</view>
+      <view class="cd-big">{{cardStatus.remainTimes}}<text class="cd-unit">次</text></view>
+      <view class="cd-line muted">已用 {{cardStatus.usedTimes}} / 共 {{cardStatus.totalTimes}} 次</view>
+      <view class="cd-line muted" wx:if="{{cardStatus.expireAt}}">有效期至 {{cardStatus.expireAt}}</view>
+      <view class="cd-line muted">{{cardStatus.service || '路亚垂钓'}}</view>
+      <view class="cd-line muted">状态 {{cardStatus.status || 'ACTIVE'}}</view>
+    </view>
+    <view wx:else class="muted" style="padding:10px 0;text-align:center">暂未持有次卡</view>
+  </view>
+
+  <!-- 卡券兑换弹层 -->
+  <view class="sheet-mask {{showExchange ? 'show' : ''}}" bindtap="closeExchange"></view>
+  <view class="sheet exchange-sheet {{showExchange ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">卡券兑换</text>
+      <text class="sheet-close" bindtap="closeExchange">✕</text>
+    </view>
+    <view class="exchange-tip muted">输入管理端推送的券码/兑换码，即可兑换优惠券或次卡</view>
+    <view class="exchange-row">
+      <input class="exchange-input" placeholder="请输入兑换码" value="{{exchangeCode}}" bindinput="onExchangeInput"/>
+    </view>
+    <button class="pay-btn" bindtap="doExchange">兑 换</button>
+  </view>
+
+  <!-- 编辑资料弹层：wx.getUserProfile 已废弃，用 chooseAvatar + nickname input 引导用户主动设置 -->
+  <view class="sheet-mask {{showProfile ? 'show' : ''}}" bindtap="closeProfile"></view>
+  <view class="sheet profile-sheet {{showProfile ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">编辑资料</text>
+      <text class="sheet-close" bindtap="closeProfile">✕</text>
+    </view>
+    <view class="profile-avatar-row">
+      <button class="profile-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" hover-class="none">
+        <image wx:if="{{profileDraft.avatar}}" class="profile-avatar" src="{{profileDraft.avatar}}" mode="aspectFill"/>
+        <view wx:else class="profile-avatar profile-avatar-empty">👤</view>
+      </button>
+      <view class="profile-avatar-tip muted">点击选择/上传头像</view>
+    </view>
+    <view class="profile-form">
+      <view class="profile-label">昵称</view>
+      <input class="profile-input" type="nickname" placeholder="点击设置昵称" value="{{profileDraft.nickname}}" bindinput="onNicknameInput"/>
+    </view>
+    <button class="pay-btn" bindtap="saveProfile" loading="{{profileSaving}}">保 存</button>
+  </view>
+
+  <!-- 充值弹层（与首页共用逻辑，UI 由本页渲染） -->
+  <view class="sheet-mask {{showRecharge ? 'show' : ''}}" bindtap="closeRecharge"></view>
+  <view class="sheet {{showRecharge ? 'show' : ''}}">
+    <view class="sheet-head">
+      <text class="sheet-title">购买次卡</text>
+      <text class="sheet-close" bindtap="closeRecharge">✕</text>
+    </view>
+    <view class="pack-grid">
+      <view class="pack {{item.times === selTimes ? 'active' : ''}}"
+            wx:for="{{packs}}" wx:key="times"
+            data-i="{{index}}" bindtap="selectPack">
+        <view class="pack-times">+{{item.times}}次</view>
+        <view class="pack-price">¥{{item.price}}</view>
+        <view class="pack-discount" wx:if="{{item.discount > 0}}">-¥{{item.discount}}</view>
+      </view>
+    </view>
+    <!-- 套餐自带优惠：不可叠加优惠券 -->
+    <view class="coupon-pick" wx:if="{{couponLocked}}">
+      <view class="cp-head"><text class="cp-label">优惠券</text></view>
+      <view class="cp-locked muted">该套餐已享优惠，不可叠加优惠券</view>
+    </view>
+    <!-- 优惠券抵扣 -->
+    <view class="coupon-pick" wx:if="{{usableCoupons.length > 0}}">
+      <view class="cp-head">
+        <text class="cp-label">优惠券</text>
+        <text class="cp-clear" wx:if="{{selCouponIndex > -1}}" bindtap="clearCoupon">不使用</text>
+      </view>
+      <scroll-view scroll-x class="cp-scroll" enhanced show-scrollbar="{{false}}">
+        <view class="coupon-chip {{selCouponIndex === index ? 'active' : ''}}"
+              wx:for="{{usableCoupons}}" wx:key="id"
+              data-i="{{index}}" bindtap="selectCoupon">
+          <view class="chip-name">{{item.name}}</view>
+          <view class="chip-desc">{{item.discountText}}</view>
+        </view>
+      </scroll-view>
+    </view>
+    <view class="sheet-amount">
+      <text class="amount-label">充值金额</text>
+      <view class="amount-right">
+        <text class="amount-origin" wx:if="{{savingPrice > 0}}">¥{{selPrice}}</text>
+        <text class="amount-num">¥{{payPrice}}</text>
+      </view>
+    </view>
+    <view class="coupon-saving" wx:if="{{savingPrice > 0}}">🎉 已优惠 ¥{{savingPrice}}</view>
+    <button class="pay-btn" bindtap="confirmPay">购买{{payPrice > 0 ? ' ¥' + payPrice : ''}}</button>
+    <view class="sheet-tip">支付由微信提供安全保障</view>
+  </view>
+</view>

@@ -1,0 +1,74 @@
+# ============================================================
+# 自托管方案：腾讯云轻量应用服务器 / CVM 上的 docker compose
+# 包含：app（Spring Boot）+ mysql（数据库，数据持久化到卷）
+#
+# 使用：
+#   1) 复制本文件为 docker-compose.override.yml 并填入真实密码
+#   2) docker compose up -d
+#   3) 前置 Nginx + 免费 SSL（见部署指南）对外暴露 HTTPS
+#
+# 想用腾讯云数据库 TencentDB for MySQL 替代自带 mysql？
+#   删掉下面的 mysql 服务，把 environment 里的 DB_HOST/DB_PORT/DB_USER/DB_PASSWORD
+#   改成 TencentDB 的实例地址与账号即可（Flyway 会自动建表）。
+# ============================================================
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: nutcards-mysql
+    restart: unless-stopped
+    environment:
+      # ↓↓↓ 请修改为强密码，并与下方 app 的 DB_PASSWORD 保持一致 ↓↓↓
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-nutcards_root_pwd}
+      MYSQL_DATABASE: ${DB_NAME:-nutcards}
+      MYSQL_USER: ${DB_USER:-nutcards}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-nutcards_root_pwd}
+      TZ: Asia/Shanghai
+    command: --default-time-zone=+08:00 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD:-nutcards_root_pwd}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - nutcards-net
+
+  app:
+    build: .
+    # 或用已构建镜像：image: ccr.ccs.tencentyun.com/<你的命名空间>/nutcards-admin:latest
+    container_name: nutcards-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # 云原生配置：全部来自环境变量（与 application.yml 中的 ${...} 对应）
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: "8080"
+      # —— 数据库 ——（自托管用下面的 mysql 服务地址）
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-nutcards}
+      DB_USER: ${DB_USER:-nutcards}
+      DB_PASSWORD: ${DB_PASSWORD:-nutcards_root_pwd}
+      # —— 微信小程序 ——（在微信公众平台「开发管理→开发设置」获取）
+      WX_APPID: ${WX_APPID:-}
+      WX_SECRET: ${WX_SECRET:-}
+      WX_DEMO: "false"
+      # —— 管理员 & JWT ——（生产务必改成强密码/强密钥）
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin123}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-strong-secret}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    networks:
+      - nutcards-net
+
+networks:
+  nutcards-net:
+    driver: bridge
+
+volumes:
+  mysql-data:

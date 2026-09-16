@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>示例品牌 · 会员卡管理后台</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    /* ============================================================
+     * Design Tokens —— 颜色/间距/圆角/阴影/字体层级
+     * 主色保留品牌蓝 #005BE6，搭配中性灰阶与功能色
+     * ============================================================ */
+    :root {
+      /* 主色 & 品牌渐变 */
+      --c-primary: #005BE6;
+      --c-primary-dark: #0047B8;
+      --c-primary-light: #E8F1FF;
+      --c-primary-soft: #F4F8FF;
+      --brand-gradient: linear-gradient(135deg, #0047B8 0%, #005BE6 60%, #2E7DFF 100%);
+
+      /* 中性灰阶（10 阶） */
+      --c-text: #1F2329;
+      --c-text-2: #4B5563;
+      --c-text-3: #6B7280;
+      --c-text-4: #9AA0A6;
+      --c-border: #E5E7EB;
+      --c-border-2: #EEF0F3;
+      --c-bg: #F5F7FA;
+      --c-bg-2: #FAFBFC;
+      --c-card: #FFFFFF;
+
+      /* 功能色 */
+      --c-success: #16A34A;
+      --c-success-bg: #DCFCE7;
+      --c-warn: #F59E0B;
+      --c-warn-bg: #FEF3C7;
+      --c-danger: #E5484D;
+      --c-danger-bg: #FEE2E2;
+      --c-orange: #FF7D00;
+      --c-orange-bg: #FFF0E0;
+
+      /* 圆角 */
+      --r-sm: 6px;
+      --r-md: 10px;
+      --r-lg: 14px;
+      --r-xl: 20px;
+      --r-pill: 999px;
+
+      /* 阴影（柔和、不脏） */
+      --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+      --shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.03);
+      --shadow-md: 0 4px 12px rgba(17, 24, 39, 0.07), 0 2px 4px rgba(17, 24, 39, 0.04);
+      --shadow-lg: 0 12px 32px rgba(17, 24, 39, 0.12), 0 4px 8px rgba(17, 24, 39, 0.06);
+      --shadow-primary: 0 4px 14px rgba(0, 91, 230, 0.25);
+
+      /* 动效 */
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --dur-fast: 0.15s;
+      --dur: 0.22s;
+
+      /* 字体 */
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--c-bg);
+      color: var(--c-text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ============ Header ============ */
+    header {
+      background: var(--brand-gradient);
+      color: #fff;
+      padding: 16px 28px;
+      font-size: 17px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      letter-spacing: 0.2px;
+      box-shadow: 0 2px 8px rgba(0, 71, 184, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    header span::before {
+      content: "🎣";
+      margin-right: 8px;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.2));
+    }
+
+    /* ============ Layout ============ */
+    .wrap {
+      padding: 20px 24px 40px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* ============ Top Nav（精致 tab 导航） ============ */
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      background: var(--c-card);
+      border-radius: var(--r-lg);
+      padding: 8px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--c-border-2);
+    }
+    .nav-item {
+      padding: 8px 16px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      color: var(--c-text-2);
+      cursor: pointer;
+      font-weight: 600;
+      user-select: none;
+      transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+      white-space: nowrap;
+    }
+    .nav-item:hover { background: var(--c-primary-soft); color: var(--c-primary); }
+    .nav-item.active {
+      background: var(--c-primary);
+      color: #fff;
+      box-shadow: var(--shadow-primary);
+    }
+    .nav-item.active:hover { background: var(--c-primary-dark); color: #fff; }
+    .nav-right {
+      margin-left: auto;
+      color: var(--c-text-4);
+      font-size: 12px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-logout { color: var(--c-danger); }
+    .nav-logout:hover { background: var(--c-danger-bg); color: var(--c-danger); }
+
+    /* ============ Card ============ */
+    .card {
+      background: var(--c-card);
+      border-radius: var(--r-md);
+      padding: 20px 22px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--c-border-2);
+      transition: box-shadow var(--dur) var(--ease);
+    }
+    .card:hover { box-shadow: var(--shadow-md); }
+    .card h3 {
+      margin: 0 0 16px;
+      font-size: 15px;
+      color: var(--c-text);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h3::before {
+      content: "";
+      display: inline-block;
+      width: 3px;
+      height: 14px;
+      background: var(--c-primary);
+      border-radius: 2px;
+    }
+
+    /* ============ KPI 指标卡 ============ */
+    .summary { display: flex; gap: 14px; flex-wrap: wrap; }
+    .kpi {
+      flex: 1;
+      min-width: 160px;
+      background: linear-gradient(135deg, var(--c-primary-soft) 0%, var(--c-primary-light) 100%);
+      border-radius: var(--r-md);
+      padding: 16px 18px;
+      border: 1px solid rgba(0, 91, 230, 0.08);
+      transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+    }
+    .kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .kpi .v { font-size: 26px; font-weight: 800; color: var(--c-primary); line-height: 1.1; letter-spacing: -0.5px; }
+    .kpi .l { font-size: 12px; color: var(--c-text-3); margin-top: 6px; font-weight: 500; }
+
+    /* ============ Table ============ */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--c-border-2);
+      vertical-align: middle;
+    }
+    th {
+      color: var(--c-text-3);
+      font-weight: 600;
+      background: var(--c-bg-2);
+      font-size: 12px;
+      text-transform: none;
+      letter-spacing: 0.2px;
+      position: sticky;
+      top: 0;
+    }
+    tbody tr { transition: background var(--dur-fast) var(--ease); }
+    tbody tr:hover { background: var(--c-primary-soft); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ============ Form Controls ============ */
+    input, button, select, textarea {
+      padding: 9px 12px;
+      border: 1px solid var(--c-border);
+      border-radius: var(--r-sm);
+      font-size: 13px;
+      font-family: var(--font);
+      transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+      outline: none;
+    }
+    input:hover, select:hover, textarea:hover { border-color: var(--c-text-4); }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--c-primary);
+      box-shadow: 0 0 0 3px rgba(0, 91, 230, 0.12);
+    }
+    input::placeholder { color: var(--c-text-4); }
+
+    button {
+      background: var(--c-primary);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+    }
+    button:hover { background: var(--c-primary-dark); box-shadow: var(--shadow-primary); }
+    button:active { transform: translateY(1px); }
+    button:disabled { background: var(--c-text-4); cursor: not-allowed; box-shadow: none; }
+
+    /* ============ Row & Buttons ============ */
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .login { max-width: 380px; }
+    .muted { color: var(--c-text-4); font-size: 12px; }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--c-primary-light);
+      color: var(--c-primary);
+      letter-spacing: 0.2px;
+    }
+    .tag-orange { background: var(--c-orange-bg); color: var(--c-orange); }
+    .tag-red { background: var(--c-danger-bg); color: var(--c-danger); }
+    .tag-blue { background: var(--c-primary-light); color: var(--c-primary); }
+    .tag-green { background: var(--c-success-bg); color: var(--c-success); }
+
+    .modal-lg { width: 880px; max-width: 94vw; }
+
+    /* Tab buttons */
+    .tab-btn {
+      padding: 7px 18px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+      border: 1px solid var(--c-border);
+      background: var(--c-card);
+      color: var(--c-text-2);
+      transition: all var(--dur-fast) var(--ease);
+    }
+    .tab-btn:hover { border-color: var(--c-primary); color: var(--c-primary); }
+    .tab-btn.active {
+      background: var(--c-primary);
+      color: #fff;
+      border-color: var(--c-primary);
+      box-shadow: var(--shadow-primary);
+    }
+
+    /* Op column */
+    .op a, .op button {
+      margin-right: 6px;
+      margin-bottom: 4px;
+    }
+    .link-btn {
+      background: var(--c-card);
+      color: var(--c-primary);
+      border: 1px solid var(--c-primary);
+    }
+    .link-btn:hover { background: var(--c-primary-soft); box-shadow: none; }
+    .danger-btn {
+      background: var(--c-card);
+      color: var(--c-danger);
+      border: 1px solid var(--c-danger);
+    }
+    .danger-btn:hover { background: var(--c-danger-bg); box-shadow: none; }
+
+    #chart { width: 100%; height: 300px; }
+
+    /* ============ Modal ============ */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(2px);
+      z-index: 99;
+      animation: maskIn 0.2s var(--ease);
+    }
+    @keyframes maskIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      position: fixed;
+      left: 50%;
+      top: 44%;
+      transform: translate(-50%, -50%);
+      background: var(--c-card);
+      border-radius: var(--r-lg);
+      padding: 24px 26px;
+      width: min(560px, 92vw);
+      z-index: 100;
+      box-shadow: var(--shadow-lg);
+      animation: modalIn 0.25s var(--ease);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translate(-50%, -42%) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    .modal h3 {
+      margin: 0 0 18px;
+      color: var(--c-text);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal h3::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 16px;
+      background: var(--c-primary);
+      border-radius: 2px;
+    }
+
+    .btn-ghost { background: var(--c-card); color: var(--c-primary); border: 1px solid var(--c-primary); }
+    .btn-gold {
+      background: linear-gradient(135deg, #F0D77A, #D4AF37);
+      color: #1A1400;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+    }
+    .btn-gold:hover { background: linear-gradient(135deg, #F5DD85, #DFB740); box-shadow: 0 6px 16px rgba(212, 175, 55, 0.4); }
+
+    /* ============ Share Preview（精致的卡券预览） ============ */
+    .share-preview {
+      border: 1px solid var(--c-border-2);
+      border-radius: var(--r-md);
+      padding: 0;
+      overflow: hidden;
+      background: var(--c-card);
+      box-shadow: var(--shadow-sm);
+    }
+    .share-preview .sp-head { padding: 16px 18px; color: #fff; background: var(--brand-gradient); }
+    .sp-head .sp-brand { font-size: 11px; opacity: 0.85; letter-spacing: 1px; text-transform: uppercase; }
+    .sp-head .sp-name { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .sp-body { padding: 14px 18px; font-size: 13px; color: var(--c-text); }
+    .sp-body .sp-price { font-size: 24px; font-weight: 800; color: var(--c-primary); }
+    .sp-body .sp-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--c-border-2);
+      color: var(--c-text-3);
+    }
+    .sp-body .sp-line:last-child { border-bottom: none; }
+    .sp-body .sp-line b { color: var(--c-text); font-weight: 600; }
+
+    /* ============ 分页栏 ============ */
+    .pager-info { color: var(--c-text-3); font-size: 12px; }
+    button:disabled { opacity: 0.5; }
+
+    /* ============ 滚动条美化（PC） ============ */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--c-text-4); }
+
+    /* ============ 手机端响应式（<768px）============ */
+    @media (max-width: 768px) {
+      body { font-size: 13px; }
+      header { padding: 12px 16px; font-size: 15px; }
+      header span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .wrap { padding: 14px 12px 32px; max-width: 100%; }
+      .card { padding: 14px 12px; margin-bottom: 14px; border-radius: var(--r-md); }
+      .card h3 { font-size: 14px; margin-bottom: 12px; }
+      .top-nav {
+        padding: 6px;
+        gap: 4px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .top-nav::-webkit-scrollbar { display: none; }
+      .nav-item { padding: 6px 12px; font-size: 12px; }
+      .nav-right { font-size: 11px; padding: 0 8px; }
+      .kpi { min-width: 110px; padding: 12px; }
+      .kpi .v { font-size: 20px; }
+      .kpi .l { font-size: 11px; }
+      input, button, select { padding: 7px 10px; font-size: 12px; }
+      .row { gap: 6px; }
+      .row > * { flex: 1 1 auto; min-width: 100px; }
+      /* 表格横滚：保留全部列，避免压缩 */
+      table { font-size: 12px; min-width: 100%; }
+      .card > table,
+      .card > div > table,
+      .card > div > div > table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+      }
+      th, td { padding: 8px 10px; }
+      .op a, .op button { margin-right: 4px; font-size: 11px; padding: 4px 9px; }
+      .link-btn, .danger-btn { padding: 4px 9px; font-size: 11px; }
+      .tab-btn { padding: 5px 12px; font-size: 12px; }
+      .modal { width: 96vw; max-height: 88vh; padding: 18px; border-radius: var(--r-md); }
+      .modal-lg { width: 96vw; }
+      .pager-info { font-size: 11px; }
+      #chart { height: 220px; }
+    }
+
+    /* 平板中等断点（768-1024px） */
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .wrap { padding: 16px 18px 32px; }
+      .kpi { min-width: 140px; }
+    }
+
+    /* 极窄手机（<380px） */
+    @media (max-width: 380px) {
+      header { padding: 10px 12px; font-size: 13px; }
+      .nav-item { padding: 5px 10px; font-size: 11px; }
+      .kpi { min-width: 90px; padding: 10px; }
+      .kpi .v { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <span>示例品牌 · 会员卡管理后台</span>
+</header>
+
+<div class="wrap">
+  <!-- 功能导航（登录后显示） -->
+  <nav class="top-nav" id="topNav" style="display:none">
+    <a class="nav-item active" data-tab="overview" onclick="switchTab('overview')">📊 经营概览</a>
+    <a class="nav-item" data-tab="products" onclick="switchTab('products')">🎫 次卡</a>
+    <a class="nav-item" data-tab="coupons" onclick="switchTab('coupons')">🎁 发放优惠券</a>
+    <a class="nav-item" data-tab="bounty" onclick="switchTab('bounty')">🎯 赏金任务</a>
+    <a class="nav-item" data-tab="mybounty" onclick="switchTab('mybounty')">💰 我的赏金</a>
+    <a class="nav-item" data-tab="label" onclick="switchTab('label')">🏷️ 赏金标签</a>
+    <a class="nav-item" data-tab="spot" onclick="switchTab('spot')">🧾 现场消费</a>
+    <a class="nav-item" data-tab="fish" onclick="switchTab('fish')">🎣 本周鱼讯</a>
+    <a class="nav-item" data-tab="users" onclick="switchTab('users')">👥 用户管理</a>
+    <a class="nav-item" data-tab="extra" onclick="switchTab('extra')">📜 卡券记录</a>
+    <span class="nav-right" id="who"></span>
+    <a class="nav-item" onclick="openChangePwd()">🔒 修改密码</a>
+    <a class="nav-item nav-logout" onclick="doLogout()">退出</a>
+  </nav>
+
+  <!-- 登录 -->
+  <div class="card login" id="loginCard">
+    <h3>管理员登录</h3>
+    <div class="row">
+      <input id="username" placeholder="请输入账号" autocomplete="off" />
+      <input id="password" type="password" placeholder="请输入密码" autocomplete="off" />
+      <button onclick="doLogin()">登录</button>
+    </div>
+  </div>
+
+  <!-- 概览 -->
+  <div class="card" id="dash" style="display:none">
+    <h3>经营概览</h3>
+    <div class="row" style="margin-bottom:10px">
+      <span style="margin-right:6px">开始</span>
+      <input id="statStart" type="date" style="margin-right:12px" />
+      <span style="margin-right:6px">结束</span>
+      <input id="statEnd" type="date" style="margin-right:12px" />
+      <button onclick="quickRange(7)" style="margin-right:6px">近7天</button>
+      <button onclick="quickRange(30)" style="margin-right:6px">近30天</button>
+      <button onclick="quickRangeMonth()" style="margin-right:6px">本月</button>
+      <button onclick="applyStatRange()" style="margin-right:6px">查询</button>
+      <button class="btn-ghost" onclick="clearStatRange()">全部</button>
+    </div>
+    <div class="summary" id="summary"></div>
+  </div>
+
+  <!-- 营收图表 -->
+  <div class="card" id="chartCard" style="display:none">
+    <h3>营收统计</h3>
+    <div id="chart"></div>
+  </div>
+
+  <!-- 次卡套餐 -->
+  <div class="card" id="productsCard" style="display:none">
+    <h3>次卡套餐 <span class="muted">（只配置次数、价格、优惠、可叠加优惠券、有效期，名称自动为「N次卡」）</span></h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="prodTimes" type="number" placeholder="次数" style="width:90px" />
+      <input id="prodPrice" type="number" placeholder="价格(元)" style="width:100px" />
+      <input id="prodDiscount" type="number" placeholder="优惠(元)默认0" style="width:130px" />
+      <label class="chk" style="margin:0 12px"><input id="prodStackable" type="checkbox" />有优惠时可叠加优惠券</label>
+      <input id="prodValidDays" type="number" placeholder="有效期(天)留空永久" style="width:170px" />
+      <button onclick="createProduct()">＋ 新建套餐</button>
+    </div>
+    <table id="productTable">
+      <thead><tr><th>ID</th><th>名称</th><th>次数</th><th>价格</th><th>优惠</th><th>可叠加券</th><th>有效期</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="muted" style="margin-top:6px">优惠默认：10次减200元、20次减400元；勾选「可叠加券」后，套餐优惠可与优惠券同时使用。</div>
+  </div>
+
+  <!-- 本周鱼讯 -->
+  <div class="card" id="fishCard" style="display:none">
+    <h3>本周鱼讯 <span class="muted">（推送到小程序首页 banner，支持长文本与 emoji）</span></h3>
+    <div class="row" style="margin-bottom:8px">
+      <input id="fishTitle" placeholder="标题，如：本周鱼讯 · 翘嘴爆口" style="flex:1" />
+    </div>
+    <textarea id="fishContent" placeholder="正文（支持 emoji 与换行，如：🔥 本周翘嘴大开口！&#10;推荐傍晚用米诺搜索水面…）" rows="5" style="width:100%; margin-bottom:8px; resize:vertical; font-family:inherit"></textarea>
+    <div class="row" style="justify-content:space-between">
+      <button onclick="pushFishNotice()" id="fishSubmitBtn">推送鱼讯</button>
+      <span class="muted" id="fishCount"></span>
+    </div>
+    <table id="fishTable" style="margin-top:12px">
+      <thead><tr><th>时间</th><th>标题</th><th>内容预览</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row" style="justify-content:flex-end; align-items:center; margin-top:10px">
+      <span style="margin-right:6px">每页</span>
+      <select id="fishSizeSel" onchange="fishSizeChange(this.value)" style="margin-right:10px; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+      <span id="fishPagerInfo" class="muted" style="margin-right:10px"></span>
+      <button id="fishPrevBtn" onclick="fishPrev()">上一页</button>
+      <button id="fishNextBtn" onclick="fishNext()" style="margin-left:8px">下一页</button>
+    </div>
+  </div>
+
+  <!-- 用户 -->
+  <div class="card" id="usersCard" style="display:none">
+    <h3>会员用户</h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="userKeyword" placeholder="输入手机号或昵称，回车搜索" style="flex:1; height:34px; padding:0 10px; border:1px solid #ddd; border-radius:6px" onkeydown="if(event.key==='Enter')searchUsers()" />
+      <button onclick="searchUsers()" style="margin-left:8px">搜索</button>
+      <label style="margin-left:12px;font-size:12px;color:var(--c-text-3);cursor:pointer;user-select:none"><input type="checkbox" id="includeDeletedChk" onchange="userPage=0;loadUsers()" style="margin-right:4px;width:auto;height:auto"> 含已注销</label>
+      <button class="btn-ghost" onclick="resetUsers()" style="margin-left:8px">重置</button>
+    </div>
+    <table id="userTable"><thead><tr><th>ID</th><th>昵称</th><th>手机</th><th>等级</th><th>门店</th><th>操作</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="justify-content:flex-end; align-items:center; margin-top:10px">
+      <span style="margin-right:6px">每页</span>
+      <select id="userSizeSel" onchange="userSizeChange(this.value)" style="margin-right:10px; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+      <span id="userPagerInfo" class="muted" style="margin-right:10px"></span>
+      <button id="userPrevBtn" onclick="userPrev()">上一页</button>
+      <button id="userNextBtn" onclick="userNext()" style="margin-left:8px">下一页</button>
+    </div>
+  </div>
+
+  <!-- 发放优惠券 -->
+  <div class="card" id="couponCard" style="display:none">
+    <h3>发放优惠券</h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="cpName" placeholder="券名称" />
+      <select id="cpType">
+        <option value="CASH">立减</option>
+        <option value="FULL_REDUCTION">满减</option>
+        <option value="DISCOUNT">折扣</option>
+      </select>
+      <select id="cpScope">
+        <option value="ALL">无限制</option>
+        <option value="RECHARGE">仅限次卡充值</option>
+        <option value="SPOT">仅限普通消费</option>
+      </select>
+      <input id="cpThreshold" placeholder="门槛(元)" style="width:110px" />
+      <input id="cpValue" placeholder="金额(元)/折扣" style="width:130px" />
+      <input id="cpValidDays" type="number" placeholder="有效期(天)留空永久" style="width:170px" />
+      <button onclick="grantCoupon()">发放</button>
+    </div>
+    <div class="muted" style="margin-bottom:10px">使用范围：无限制 / 仅限次卡充值 / 仅限普通消费，支付时按范围校验。</div>
+
+    <!-- 赠送次卡（与发放优惠券分开编辑：只填次数 + 有效期） -->
+    <h3 style="margin-top:22px">赠送次卡</h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="giftTimes" type="number" placeholder="次数" style="width:100px" />
+      <input id="giftValidDays" type="number" placeholder="有效期(天)留空永久" style="width:170px" />
+      <button onclick="grantCard()">＋ 赠送次卡（生成兑换券码）</button>
+    </div>
+    <div class="muted" style="margin-bottom:10px">填写次数与有效期即生成一张「次卡券」兑换码，用户在小程序「我的-卡券兑换」输入后自动获得对应次数。</div>
+    <table id="couponTable"><thead><tr><th>券码</th><th>名称</th><th>类型</th><th>范围</th><th>兑奖人</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="justify-content:flex-end; align-items:center; margin-top:10px">
+      <span style="margin-right:6px">每页</span>
+      <select id="couponSizeSel" onchange="couponSizeChange(this.value)" style="margin-right:10px; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+      <span id="couponPagerInfo" class="muted" style="margin-right:10px"></span>
+      <button id="couponPrevBtn" onclick="couponPrev()">上一页</button>
+      <button id="couponNextBtn" onclick="couponNext()" style="margin-left:8px">下一页</button>
+    </div>
+    <!-- 自动送券设置：新人与全员分开 -->
+    <h3 style="margin-top:22px">自动送券设置</h3>
+    <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:12px 14px; margin-bottom:10px">
+      <div class="row" style="align-items:center; margin-bottom:8px">
+        <span style="width:210px; color:#b45309; font-weight:600">新用户注册自动送券</span>
+        <select id="regType" style="height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+          <option value="DISCOUNT">折扣券</option>
+          <option value="CASH">立减券</option>
+          <option value="FULL_REDUCTION">满减券</option>
+        </select>
+        <select id="regScope" style="height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px; margin-left:8px">
+          <option value="ALL">无限制</option>
+          <option value="RECHARGE">仅次卡</option>
+          <option value="SPOT">仅现场消费</option>
+        </select>
+        <input id="regValue" type="number" placeholder="折扣(如9折填9)或立减/满减金额(元)" style="width:170px; margin-left:8px" />
+        <input id="regThreshold" type="number" placeholder="满减门槛(元)选填" style="width:130px; margin-left:8px" />
+        <input id="regDays" type="number" placeholder="有效期(天)0=永久" style="width:130px; margin-left:8px" />
+        <button id="regToggleBtn" onclick="toggleReg()" style="margin-left:8px">开启新人送券活动</button>
+      </div>
+      <div class="muted">新人券：新用户注册成功自动到账；修改参数后点「开启新人送券活动」保存并生效；折扣券填 9 = 9 折，立减券填 5 = 减 5 元。</div>
+    </div>
+    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px 14px; margin-bottom:6px">
+      <div class="row" style="align-items:center; margin-bottom:8px">
+        <span style="width:210px; color:#1d4ed8; font-weight:600">一键给全部会员发券</span>
+        <select id="bcType" style="height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+          <option value="DISCOUNT">折扣券</option>
+          <option value="CASH">立减券</option>
+          <option value="FULL_REDUCTION">满减券</option>
+        </select>
+        <select id="bcScope" style="height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px; margin-left:8px">
+          <option value="ALL">无限制</option>
+          <option value="RECHARGE">仅次卡</option>
+          <option value="SPOT">仅现场消费</option>
+        </select>
+        <input id="bcValue" type="number" placeholder="折扣(如9折填9)或立减/满减金额(元)" style="width:170px; margin-left:8px" />
+        <input id="bcThreshold" type="number" placeholder="满减门槛(元)选填" style="width:140px; margin-left:8px" />
+        <input id="bcDays" type="number" placeholder="有效期(天)0=永久" style="width:140px; margin-left:8px" />
+        <button class="danger-btn" onclick="doBroadcast()" style="margin-left:8px">发送给全部会员</button>
+      </div>
+      <div class="muted">按当前会员人数每人发放一张券（按上面输入框的当前值即时发送，修改后无需保存直接点发送）；点击后弹出确认。</div>
+    </div>
+  </div>
+
+  <!-- 赏金任务：管理员新增多条任务，前端赏金页以文字列表展示（不含图片） -->
+  <div class="card" id="bountyCard" style="display:none">
+    <h3>赏金任务<span class="muted">（前台赏金页以文字列表展示，可添加多条任务）</span></h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="boTitle" placeholder="任务标题（必填）" style="min-width:300px" />
+      <input id="boSubtitle" placeholder="小标题/分组（可选）" style="width:180px" />
+      <input id="boReward" placeholder="奖励文字（可选）" style="width:200px" />
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <textarea id="boDescription" placeholder="任务内容（可写多行，前台按条目展示）" style="flex:1; min-height:60px; padding:8px"></textarea>
+      <label style="margin-left:14px; cursor:pointer; align-self:center"><input id="boStatus" type="checkbox" />显示</label>
+    </div>
+    <button onclick="createBounty()" id="boSubmitBtn">＋ 新建任务</button>
+    <div class="muted" style="margin-top:8px">多条任务都会在前台展示，勾选「显示」仅作标记，不影响列表展示。</div>
+
+    <h3 style="margin-top:18px">任务列表</h3>
+    <table id="bountyTable"><thead><tr><th>ID</th><th>标题</th><th>小标题</th><th>奖励</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <!-- 我的赏金：管理员按用户增加赏金明细，小程序只展示；排行榜按用户累计 -->
+  <div class="card" id="myBountyCard" style="display:none">
+    <h3>我的赏金（按用户增加，小程序只展示）<span class="muted">（排行榜按用户累计赏金自动排序）</span></h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="mbPhone" placeholder="手机号" style="width:170px" />
+      <input id="mbUserName" placeholder="用户名称" style="width:170px" />
+      <select id="mbLabel" style="width:170px; height:34px; padding:0 8rpx; border:1px solid #ddd; border-radius:6px; background:#fff"></select>
+      <input id="mbAmount" placeholder="赏金数值" style="width:140px" />
+    </div>
+    <button onclick="createMyBounty()" id="mbSubmitBtn">＋ 添加赏金</button>
+    <div class="muted" style="margin-top:8px">手机号需与小程序登录用户的手机号一致；标签需先在「🏷️ 赏金标签」中创建。</div>
+
+    <h3 style="margin-top:18px">赏金明细</h3>
+    <table id="myBountyTable"><thead><tr><th>手机号</th><th>用户名称</th><th>标签</th><th>数值</th><th>添加日期</th><th>操作</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:8px; justify-content:flex-end; align-items:center">
+      <span style="margin-right:6px">每页</span>
+      <select id="myBountySizeSel" onchange="myBountySizeChange(this.value)" style="margin-right:10px; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+      <span class="muted" id="myBountyPageInfo">第 1/1 页 · 共 0 条</span>
+      <button id="myBountyPrevBtn" onclick="myBountyPrev()" style="margin-left:8px">上一页</button>
+      <button id="myBountyNextBtn" onclick="myBountyNext()" style="margin-left:8px">下一页</button>
+    </div>
+
+    <h3 style="margin-top:18px">排行榜信息<span class="muted">（按时间筛选；「全部」显示所有标签总和）</span></h3>
+    <div class="row" style="margin-bottom:8px">
+      <select id="lbPeriod" onchange="loadLeaderboard()" style="height:34px; padding:0 8rpx; border:1px solid #ddd; border-radius:6px; background:#fff">
+        <option value="WEEK">本周</option>
+        <option value="MONTH">本月</option>
+        <option value="YEAR">本年</option>
+        <option value="ALL" selected>全部</option>
+      </select>
+      <select id="lbLabel" onchange="loadLeaderboard()" style="margin-left:10px; height:34px; padding:0 8rpx; border:1px solid #ddd; border-radius:6px; background:#fff"></select>
+      <span class="muted" style="margin-left:10px">按时间 + 标签筛选</span>
+    </div>
+    <table id="leaderboardTable"><thead><tr><th>标签</th><th>排名</th><th>用户名称</th><th>手机号</th><th>总额</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="justify-content:flex-end; align-items:center; margin-top:10px">
+      <span style="margin-right:6px">每页</span>
+      <select id="lbSizeSel" onchange="lbSizeChange(this.value)" style="margin-right:10px; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+      <span id="lbPagerInfo" class="muted" style="margin-right:10px"></span>
+      <button id="lbPrevBtn" onclick="lbPrev()">上一页</button>
+      <button id="lbNextBtn" onclick="lbNext()" style="margin-left:8px">下一页</button>
+    </div>
+  </div>
+
+  <!-- 赏金标签：管理员维护赏金标签词典，「我的赏金」记录与排行榜分组共用 -->
+  <div class="card" id="labelCard" style="display:none">
+    <h3>赏金标签<span class="muted">（先在这里创建标签，再在「我的赏金」中选择）</span></h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="blName" placeholder="标签名称（如：水果标）" style="min-width:300px" />
+      <button onclick="createLabel()" id="blSubmitBtn">＋ 新建标签</button>
+    </div>
+
+    <h3 style="margin-top:18px">标签列表</h3>
+    <table id="labelTable"><thead><tr><th>ID</th><th>名称</th><th>操作</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <!-- 现场消费物品：管理端维护，小程序现场消费弹层选择后自动带出金额 -->
+  <div class="card" id="spotCard" style="display:none">
+    <h3>现场消费物品<span class="muted">（小程序「现场消费」弹层展示，选中后自动填入支付金额）</span></h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="spName" placeholder="物品名称（如：单次垂钓）" style="min-width:280px" />
+      <input id="spPrice" placeholder="价格（元）" style="width:140px" />
+      <label style="margin-left:14px; cursor:pointer"><input id="spStatus" type="checkbox" checked />启用</label>
+    </div>
+    <button onclick="createSpotProduct()" id="spSubmitBtn">＋ 新建物品</button>
+
+    <h3 style="margin-top:18px">物品列表</h3>
+    <table id="spotTable"><thead><tr><th>ID</th><th>名称</th><th>价格(元)</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <!-- 卡券记录（发送记录 + 审计日志） -->
+  <div class="card" id="extraCard" style="display:none">
+    <h3>卡券发送记录（仅后台可见）</h3>
+    <table id="shareRecordTable"><thead><tr><th>类型</th><th>名称</th><th>方式</th><th>链接/图片</th><th>操作人</th><th>时间</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="justify-content:flex-end; align-items:center; margin-top:10px">
+      <span style="margin-right:6px">每页</span>
+      <select id="srSizeSel" onchange="srSizeChange(this.value)" style="margin-right:10px; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+      <span id="srPagerInfo" class="muted" style="margin-right:10px"></span>
+      <button id="srPrevBtn" onclick="srPrev()">上一页</button>
+      <button id="srNextBtn" onclick="srNext()" style="margin-left:8px">下一页</button>
+    </div>
+    <h3 style="margin-top:18px">审计日志</h3>
+    <table id="auditTable"><thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>详情</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="justify-content:flex-end; align-items:center; margin-top:10px">
+      <span style="margin-right:6px">每页</span>
+      <select id="audSizeSel" onchange="audSizeChange(this.value)" style="margin-right:10px; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+      <span id="audPagerInfo" class="muted" style="margin-right:10px"></span>
+      <button id="audPrevBtn" onclick="audPrev()">上一页</button>
+      <button id="audNextBtn" onclick="audNext()" style="margin-left:8px">下一页</button>
+    </div>
+  </div>
+</div>
+
+<!-- 卡券发送弹窗：次卡 / 优惠券 二选一；需验证管理员密码；核销从列表点「核销」按钮 -->
+<div class="modal-mask" id="adjustMask" style="display:none" onclick="closeAdjust()"></div>
+<div class="modal" id="adjustModal" style="display:none">
+  <h3>卡券发送</h3>
+  <div class="muted" id="adjustUserLine" style="margin-bottom:10px"></div>
+  <div class="row" style="align-items:center; margin-bottom:10px">
+    <span style="width:96px; flex-shrink:0">发送类型</span>
+    <select id="adjustKind" onchange="adjustKindChange()" style="flex:1; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+      <option value="CARD">次卡（加次数）</option>
+      <option value="COUPON">优惠券</option>
+    </select>
+  </div>
+  <!-- 次卡模式 -->
+  <div class="row" style="align-items:center; margin-bottom:10px" id="adjustCardRow">
+    <span style="width:96px; flex-shrink:0">次数</span>
+    <input id="adjustTimes" type="number" value="1" placeholder="加几次" style="flex:1; height:34px; padding:0 10px; border:1px solid #ddd; border-radius:6px" />
+  </div>
+  <!-- 优惠券模式 -->
+  <div id="adjustCouponRow" style="display:none">
+    <div class="row" style="align-items:center; margin-bottom:10px">
+      <span style="width:96px; flex-shrink:0">券类型</span>
+      <select id="adjustCpType" style="flex:1; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="CASH">立减券</option>
+        <option value="FULL_REDUCTION">满减券</option>
+        <option value="DISCOUNT">折扣券</option>
+      </select>
+    </div>
+    <div class="row" style="align-items:center; margin-bottom:10px">
+      <span style="width:96px; flex-shrink:0">金额/折扣</span>
+      <input id="adjustCpValue" type="number" placeholder="立减/满减填金额(元)，折扣填9=9折" style="flex:1; height:34px; padding:0 10px; border:1px solid #ddd; border-radius:6px" />
+    </div>
+    <div class="row" style="align-items:center; margin-bottom:10px">
+      <span style="width:96px; flex-shrink:0">满减门槛</span>
+      <input id="adjustCpThreshold" type="number" placeholder="满多少元(立减/折扣留空)" style="flex:1; height:34px; padding:0 10px; border:1px solid #ddd; border-radius:6px" />
+    </div>
+    <div class="row" style="align-items:center; margin-bottom:10px">
+      <span style="width:96px; flex-shrink:0">有效期</span>
+      <input id="adjustCpDays" type="number" placeholder="有效天数，留空永久" style="flex:1; height:34px; padding:0 10px; border:1px solid #ddd; border-radius:6px" />
+    </div>
+  </div>
+  <div class="row" style="align-items:center; margin-bottom:10px">
+    <span style="width:96px; flex-shrink:0">管理员密码</span>
+    <input id="adjustPwd" type="password" placeholder="发送前需要验证" style="flex:1; height:34px; padding:0 10px; border:1px solid #ddd; border-radius:6px" />
+  </div>
+  <div class="row" style="justify-content:flex-end; margin-top:14px">
+    <button class="btn-ghost" onclick="closeAdjust()">取消</button>
+    <button onclick="doSendCard()" style="margin-left:8px">发送</button>
+  </div>
+</div>
+
+<!-- 编辑次卡套餐弹窗 -->
+<div class="modal-mask" id="prodEditMask" style="display:none" onclick="closeProdEdit()"></div>
+<div class="modal" id="prodEditModal" style="display:none">
+  <h3>编辑次卡套餐</h3>
+  <div class="row">
+    <input id="peTimes" type="number" placeholder="次数" style="width:100px" />
+    <input id="pePrice" type="number" placeholder="价格(元)" style="width:110px" />
+    <input id="peDiscount" type="number" placeholder="优惠(元)" style="width:110px" />
+    <input id="peValidDays" type="number" placeholder="有效期(天)留空永久" style="width:170px" />
+    <select id="peStatus"><option value="ACTIVE">启用</option><option value="DISABLED">停用</option></select>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="chk"><input id="peStackable" type="checkbox" />有优惠时可叠加优惠券</label>
+  </div>
+  <div class="row" style="margin-top:14px; justify-content:flex-end">
+    <button class="btn-ghost" onclick="closeProdEdit()">取消</button>
+    <button onclick="saveProductEdit()">保存</button>
+  </div>
+</div>
+
+<!-- 编辑优惠券弹窗 -->
+<div class="modal-mask" id="cpEditMask" style="display:none" onclick="closeCpEdit()"></div>
+<div class="modal" id="cpEditModal" style="display:none">
+  <h3>编辑优惠券</h3>
+  <div class="row">
+    <input id="ceName" placeholder="名称" />
+    <select id="ceType">
+      <option value="CASH">立减</option>
+      <option value="FULL_REDUCTION">满减</option>
+      <option value="DISCOUNT">折扣</option>
+    </select>
+    <select id="ceScope">
+      <option value="ALL">无限制</option>
+      <option value="RECHARGE">仅限次卡充值</option>
+      <option value="SPOT">仅限普通消费</option>
+    </select>
+    <input id="ceThreshold" type="number" placeholder="门槛(元)" style="width:110px" />
+    <input id="ceValue" type="number" placeholder="金额(元)/折扣" style="width:130px" />
+    <input id="ceValidDays" type="number" placeholder="有效期(天)留空保持" style="width:170px" />
+  </div>
+  <div class="row" style="margin-top:14px; justify-content:flex-end">
+    <button class="btn-ghost" onclick="closeCpEdit()">取消</button>
+    <button onclick="saveCouponEdit()">保存</button>
+  </div>
+</div>
+
+<!-- 会员记录弹窗（充值记录 / 微信支付记录） -->
+<div class="modal-mask" id="userOrdersMask" style="display:none" onclick="closeUserOrders()"></div>
+<div class="modal modal-lg" id="userOrdersModal" style="display:none">
+  <h3>会员记录：<span id="uoUserName">-</span></h3>
+  <div class="row" style="margin-bottom:10px">
+    <button id="uoTabRecharge" class="tab-btn active" onclick="uoTab('recharge')">充值记录</button>
+    <button id="uoTabPay" class="tab-btn" onclick="uoTab('pay')">微信支付记录</button>
+  </div>
+  <div id="uoRechargeWrap">
+    <table id="uoRechargeTable"><thead><tr><th>时间</th><th>订单号</th><th>卡名</th><th>次数</th><th>金额</th><th>状态</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="justify-content:flex-end; align-items:center; margin-top:10px">
+      <span style="margin-right:6px">每页</span>
+      <select id="uoRSizeSel" onchange="uoRSizeChange(this.value)" style="margin-right:10px; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+      <span id="uoRInfo" class="muted" style="margin-right:10px"></span>
+      <button id="uoRPrevBtn" onclick="uoRPrev()">上一页</button>
+      <button id="uoRNextBtn" onclick="uoRNext()" style="margin-left:8px">下一页</button>
+    </div>
+  </div>
+  <div id="uoPayWrap" style="display:none">
+    <table id="uoPayTable"><thead><tr><th>支付时间</th><th>订单号</th><th>卡名</th><th>实付金额</th><th>状态</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="justify-content:flex-end; align-items:center; margin-top:10px">
+      <span style="margin-right:6px">每页</span>
+      <select id="uoPSizeSel" onchange="uoPSizeChange(this.value)" style="margin-right:10px; height:34px; padding:0 6px; border:1px solid #ddd; border-radius:6px">
+        <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+      <span id="uoPInfo" class="muted" style="margin-right:10px"></span>
+      <button id="uoPPrevBtn" onclick="uoPPrev()">上一页</button>
+      <button id="uoPNextBtn" onclick="uoPNext()" style="margin-left:8px">下一页</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px; justify-content:flex-end">
+    <button class="btn-ghost" onclick="closeUserOrders()">关闭</button>
+  </div>
+</div>
+
+<!-- 分享密码校验弹窗 -->
+<div class="modal-mask" id="pwdMask" style="display:none" onclick="closePwd()"></div>
+<div class="modal" id="pwdModal" style="display:none">
+  <h3>需要管理员密码</h3>
+  <div class="row">
+    <input id="sharePwd" type="password" placeholder="请输入管理员密码" style="flex:1" />
+  </div>
+  <div class="row" style="margin-top:14px; justify-content:flex-end">
+    <button class="btn-ghost" onclick="closePwd()">取消</button>
+    <button onclick="confirmPwd()">确认</button>
+  </div>
+</div>
+
+<!-- 修改密码弹窗 -->
+<div class="modal-mask" id="chgPwdMask" style="display:none" onclick="closeChangePwd()"></div>
+<div class="modal" id="chgPwdModal" style="display:none">
+  <h3>修改管理员密码</h3>
+  <div class="row">
+    <span style="width:96px; flex-shrink:0">旧密码</span>
+    <input id="chgOldPwd" type="password" placeholder="请输入旧密码" autocomplete="off" style="flex:1; height:34px; padding:0 10px; border:1px solid #ddd; border-radius:6px" />
+  </div>
+  <div class="row">
+    <span style="width:96px; flex-shrink:0">新密码</span>
+    <input id="chgNewPwd" type="password" placeholder="至少 6 位" autocomplete="off" style="flex:1; height:34px; padding:0 10px; border:1px solid #ddd; border-radius:6px" />
+  </div>
+  <div class="row">
+    <span style="width:96px; flex-shrink:0">确认新密码</span>
+    <input id="chgNewPwd2" type="password" placeholder="再次输入新密码" autocomplete="off" style="flex:1; height:34px; padding:0 10px; border:1px solid #ddd; border-radius:6px" />
+  </div>
+  <div class="row" style="margin-top:14px; justify-content:flex-end">
+    <button class="btn-ghost" onclick="closeChangePwd()">取消</button>
+    <button onclick="doChangePwd()">确认修改</button>
+  </div>
+</div>
+
+<!-- 通用确认弹窗（新人送券开关 / 全员发券等） -->
+<div class="modal-mask" id="confirmMask" style="display:none" onclick="closeConfirm()"></div>
+<div class="modal" id="confirmModal" style="display:none">
+  <h3 id="confirmTitle">确认</h3>
+  <div class="muted" id="confirmContent" style="margin:12px 0"></div>
+  <div class="row" style="margin-top:14px; justify-content:flex-end">
+    <button class="btn-ghost" onclick="closeConfirm()">取消</button>
+    <button onclick="confirmOk()">确认</button>
+  </div>
+</div>
+
+<!-- 分享弹窗 -->
+<div class="modal-mask" id="shareMask" style="display:none" onclick="closeShare()"></div>
+<div class="modal" id="shareModal" style="display:none">
+  <h3>分享到微信对话</h3>
+  <div class="share-preview" id="sharePreview"></div>
+  <div class="row" style="margin-top:14px">
+    <input id="shareLink" readonly style="flex:1; background:#f7f8fa" />
+    <button onclick="copyShareLink()">复制链接</button>
+  </div>
+  <div class="row" style="margin-top:10px; justify-content:space-between; align-items:center">
+    <button class="btn-ghost" onclick="copyShareText()">复制文案</button>
+    <button class="btn-gold" onclick="genShareImage()">🖼 生成图片</button>
+  </div>
+  <div id="shareImageBox" style="display:none; margin-top:14px; text-align:center">
+    <img id="shareImageImg" style="width:100%; max-width:300px; border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,.25)" />
+    <div class="muted" style="margin-top:8px; font-size:12px">图片已生成（JPG 保存到服务器 share-images/ 目录），长按/右键保存即可发送到微信</div>
+  </div>
+</div>
+
+<script>
+let TOKEN = localStorage.getItem('admin_token') || '';
+let ADMIN_USER = '';   // 登录账号（分享/改密码等二次校验用）
+let PRODUCTS = [];
+let COUPONS = [];
+let BOUNTIES = [];
+let MYBOUNTIES = [];
+let BOUNTY_LABELS = [];
+let editBountyId = null;
+let editMyBountyId = null;
+let mbPage = 0;
+let mbSize = 10;
+let mbTotal = 0;
+let mbTotalPages = 0;
+let userPage = 0;
+let userSize = 10;
+let userTotal = 0;
+let userTotalPages = 0;
+let userKeyword = '';
+let cpPage = 0;
+let cpSize = 10;
+let cpTotal = 0;
+let cpTotalPages = 0;
+let editLabelId = null;
+let SPOT_PRODUCTS = [];
+let editSpotId = null;
+let FISH_NOTICES = [];
+let editProductId = null;
+let editCouponId = null;
+let shareData = null;
+
+function authHeader() { return { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }; }
+async function api(url, opts = {}) {
+  opts.headers = Object.assign(authHeader(), opts.headers || {});
+  const r = await fetch(url, opts);
+  if (r.status === 401) { localStorage.removeItem('admin_token'); alert('登录已失效，请重新登录'); location.reload(); throw new Error('unauthorized'); }
+  return r.json();
+}
+const yuan = (fen) => (fen / 100).toFixed(2);
+/* 元→分（后台金额输入统一为元；DISCOUNT 的 discountValue 是折扣数值，不做换算） */
+const yuanToFen = (v) => Math.round(Number(v || 0) * 100);
+/* 分→元回填：整数显示整数，否则保留两位 */
+const fenToYuan = (fen) => { const y = (fen || 0) / 100; return y % 1 === 0 ? String(y) : y.toFixed(2); };
+/* ISO 时间 → 'YYYY-MM-DD HH:mm'；空值显示 '-' */
+const fmtDateTime = (s) => s ? String(s).replace('T', ' ').slice(0, 16) : '-';
+
+async function doLogin() {
+  const username = document.getElementById('username').value;
+  const password = document.getElementById('password').value;
+  const res = await fetch('/api/auth/admin/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  }).then(r => r.json());
+  if (res.code === 0) {
+    TOKEN = res.data.token;
+    ADMIN_USER = res.data.username || username;
+    localStorage.setItem('admin_token', TOKEN);
+    document.getElementById('loginCard').style.display = 'none';
+    document.getElementById('topNav').style.display = 'flex';
+    document.getElementById('who').textContent = '当前：' + res.data.username;
+    showDash();
+    loadAll();
+  } else {
+    alert(res.message || '登录失败');
+  }
+}
+function doLogout() {
+  TOKEN = '';
+  ADMIN_USER = '';
+  localStorage.removeItem('admin_token');
+  location.reload();
+}
+
+/* ---------------- 修改密码 ---------------- */
+function openChangePwd() {
+  document.getElementById('chgOldPwd').value = '';
+  document.getElementById('chgNewPwd').value = '';
+  document.getElementById('chgNewPwd2').value = '';
+  document.getElementById('chgPwdModal').style.display = 'block';
+  document.getElementById('chgPwdMask').style.display = 'block';
+}
+function closeChangePwd() {
+  document.getElementById('chgPwdModal').style.display = 'none';
+  document.getElementById('chgPwdMask').style.display = 'none';
+}
+async function doChangePwd() {
+  const oldPwd = document.getElementById('chgOldPwd').value;
+  const newPwd = document.getElementById('chgNewPwd').value;
+  const newPwd2 = document.getElementById('chgNewPwd2').value;
+  if (!oldPwd) { alert('请输入旧密码'); return; }
+  if (!newPwd || newPwd.length < 6) { alert('新密码至少 6 位'); return; }
+  if (newPwd !== newPwd2) { alert('两次输入的新密码不一致'); return; }
+  const res = await api('/api/auth/admin/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ oldPassword: oldPwd, newPassword: newPwd, confirmPassword: newPwd2 })
+  });
+  if (res.code === 0) {
+    closeChangePwd();
+    alert('密码修改成功，下次登录请使用新密码');
+  } else {
+    alert(res.message || '修改失败');
+  }
+}
+let CURRENT_TAB = 'overview';
+/* 功能导航：按功能点切换显示区块 */
+function switchTab(tab) {
+  CURRENT_TAB = tab;
+  const map = {
+    overview: ['dash', 'chartCard'],
+    products: ['productsCard'],
+    fish: ['fishCard'],
+    users: ['usersCard'],
+    coupons: ['couponCard'],
+    bounty: ['bountyCard'],
+    mybounty: ['myBountyCard'],
+    label: ['labelCard'],
+    spot: ['spotCard'],
+    extra: ['extraCard']
+  };
+  const show = map[tab] || [];
+  ['dash', 'chartCard', 'productsCard', 'fishCard', 'usersCard', 'couponCard', 'bountyCard', 'myBountyCard', 'labelCard', 'spotCard', 'extraCard'].forEach((id) => {
+    document.getElementById(id).style.display = show.includes(id) ? 'block' : 'none';
+  });
+  document.querySelectorAll('.nav-item').forEach((a) => {
+    a.classList.toggle('active', a.dataset.tab === tab);
+  });
+  if (tab === 'overview') {
+    const chart = echarts.getInstanceByDom(document.getElementById('chart'));
+    if (chart) setTimeout(() => chart.resize(), 60);
+  }
+}
+function showDash() {
+  document.getElementById('topNav').style.display = 'flex';
+  switchTab(CURRENT_TAB);
+}
+
+async function loadAll() {
+  await loadSummary();
+  await loadSales();
+  const products = await api('/api/card-products');
+  PRODUCTS = products.data || [];
+  renderCardProducts(PRODUCTS);
+  await loadUsers();
+  await loadFishNotices();
+  await loadCoupons();
+  loadCouponPolicy();
+  const bounties = await api('/api/bounties');
+  BOUNTIES = bounties.data || [];
+  renderBounties(BOUNTIES);
+  const myB = await api('/api/user-bounties?page=' + mbPage + '&size=' + mbSize);
+  const pg = myB.data || {};
+  MYBOUNTIES = pg.content || [];
+  mbTotal = pg.total || 0;
+  mbTotalPages = pg.totalPages || 0;
+  if (pg.page != null) mbPage = pg.page;
+  renderMyBounties(MYBOUNTIES);
+  renderMyBountyPager();
+  const labels = await api('/api/bounty-labels');
+  BOUNTY_LABELS = labels.data || [];
+  renderLabels(BOUNTY_LABELS);
+  renderLabelOptions();
+  renderLeaderboardLabelOptions();
+  loadLeaderboard();
+  const spots = await api('/api/spot-products');
+  SPOT_PRODUCTS = spots.data || [];
+  renderSpotProducts(SPOT_PRODUCTS);
+  await loadAudit();
+  loadShareRecords();
+}
+
+function renderSummary(d) {
+  const items = [
+    ['充值订单', d.rechargeOrderCount],
+    ['充值金额(元)', yuan(d.paidSalesAmount)],
+    ['售出次数', d.paidSalesTimes],
+    ['核销人次', d.consumeTimes]
+  ];
+  document.getElementById('summary').innerHTML = items.map(([l,v]) =>
+    `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+}
+
+/* 经营概览 + 营收统计：共用日期范围（精确到天），未选日期时营收按月度 */
+function statQuery() {
+  const s = document.getElementById('statStart').value;
+  const e = document.getElementById('statEnd').value;
+  if (!s && !e) return '';
+  return '?' + (s ? 'start=' + s : '') + (s && e ? '&' : '') + (e ? 'end=' + e : '');
+}
+async function loadSummary() {
+  const sum = await api('/api/stats/summary' + statQuery());
+  renderSummary(sum.data);
+}
+async function loadSales() {
+  const q = statQuery() ? statQuery() : '?range=month';
+  const sales = await api('/api/stats/sales' + q);
+  renderChart(sales.data);
+}
+function refreshStats() { loadSummary(); loadSales(); }
+function applyStatRange() { refreshStats(); }
+function clearStatRange() {
+  document.getElementById('statStart').value = '';
+  document.getElementById('statEnd').value = '';
+  refreshStats();
+}
+function quickRange(days) {
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1));
+  document.getElementById('statStart').value = fmtDate(start);
+  document.getElementById('statEnd').value = fmtDate(today);
+  refreshStats();
+}
+function quickRangeMonth() {
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth(), 1);
+  document.getElementById('statStart').value = fmtDate(first);
+  document.getElementById('statEnd').value = fmtDate(now);
+  refreshStats();
+}
+function fmtDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function renderChart(list) {
+  const chart = echarts.init(document.getElementById('chart'));
+  chart.setOption({
+    tooltip: { trigger: 'axis' },
+    xAxis: { type: 'category', data: list.map(i => i.period) },
+    yAxis: { type: 'value' },
+    series: [
+      { name: '次数', type: 'bar', data: list.map(i => i.totalTimes), itemStyle: { color: '#005BE6' } },
+      { name: '金额(元)', type: 'line', data: list.map(i => (i.totalAmount / 100).toFixed(2)), itemStyle: { color: '#ff7d00' } }
+    ]
+  });
+}
+
+/* ---------------- 次卡套餐 ---------------- */
+const PRODUCT_STATUS_TEXT = { ACTIVE: '启用', DISABLED: '停用' };
+function renderCardProducts(list) {
+  const tb = document.querySelector('#productTable tbody');
+  tb.innerHTML = list.map(p => `<tr>
+    <td>${p.id}</td>
+    <td><b>${p.times}次卡</b></td>
+    <td>${p.times} 次</td>
+    <td>¥${yuan(p.price)}</td>
+    <td>${p.discount > 0 ? '<span class="tag tag-red">-¥' + yuan(p.discount) + '</span>' : '-'}</td>
+    <td>${p.stackable && p.discount > 0 ? '<span class="tag tag-blue">可叠加</span>' : (p.discount > 0 ? '<span class="muted">不可叠加</span>' : '-')}</td>
+    <td>${p.validDays > 0 ? p.validDays + ' 天' : '永久'}</td>
+    <td><span class="tag ${p.status === 'DISABLED' ? 'tag-orange' : ''}">${PRODUCT_STATUS_TEXT[p.status] || p.status}</span></td>
+    <td class="op">
+      <button class="link-btn" onclick="editProduct(${p.id})">编辑</button>
+      <button class="link-btn" onclick="openShare('card', ${p.id})">分享</button>
+      <button class="danger-btn" onclick="deleteProduct(${p.id})">删除</button>
+    </td>
+  </tr>`).join('');
+}
+
+async function createProduct() {
+  const times = Number(document.getElementById('prodTimes').value);
+  const priceYuan = Number(document.getElementById('prodPrice').value);
+  if (!(times > 0) || !(priceYuan > 0)) { alert('请填写次数、价格'); return; }
+  await api('/api/card-products', {
+    method: 'POST', body: JSON.stringify({
+      times, price: Math.round(priceYuan * 100),
+      discount: Math.round(Number(document.getElementById('prodDiscount').value || 0) * 100),
+      stackable: document.getElementById('prodStackable').checked,
+      validDays: parseInt(document.getElementById('prodValidDays').value) || 0
+    })
+  });
+  document.getElementById('prodTimes').value = ''; document.getElementById('prodPrice').value = '';
+  document.getElementById('prodDiscount').value = ''; document.getElementById('prodStackable').checked = false;
+  document.getElementById('prodValidDays').value = '';
+  loadAll();
+}
+
+function editProduct(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  if (!p) return;
+  editProductId = id;
+  document.getElementById('peTimes').value = p.times;
+  document.getElementById('pePrice').value = (p.price / 100).toFixed(0);
+  document.getElementById('peDiscount').value = ((p.discount || 0) / 100).toFixed(0);
+  document.getElementById('peStackable').checked = !!p.stackable;
+  document.getElementById('peValidDays').value = p.validDays || 0;
+  document.getElementById('peStatus').value = p.status;
+  document.getElementById('prodEditModal').style.display = 'block';
+  document.getElementById('prodEditMask').style.display = 'block';
+}
+function closeProdEdit() {
+  document.getElementById('prodEditModal').style.display = 'none';
+  document.getElementById('prodEditMask').style.display = 'none';
+  editProductId = null;
+}
+async function saveProductEdit() {
+  const body = {
+    times: Number(document.getElementById('peTimes').value),
+    price: Math.round(Number(document.getElementById('pePrice').value) * 100),
+    discount: Math.round(Number(document.getElementById('peDiscount').value || 0) * 100),
+    stackable: document.getElementById('peStackable').checked,
+    validDays: parseInt(document.getElementById('peValidDays').value) || 0,
+    status: document.getElementById('peStatus').value
+  };
+  if (!(body.times > 0) || !(body.price > 0)) { alert('请填写次数、价格'); return; }
+  await api('/api/card-products/' + editProductId, { method: 'PUT', body: JSON.stringify(body) });
+  closeProdEdit();
+  loadAll();
+}
+async function deleteProduct(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  if (!confirm('确定删除套餐「' + (p ? p.times + '次卡' : '') + '」？')) return;
+  await api('/api/card-products/' + id, { method: 'DELETE' });
+  loadAll();
+}
+
+/* ---------------- 本周鱼讯 ---------------- */
+let editFishId = null;
+/* 鱼讯分页 */
+let fishPage = 0, fishSize = 10, fishTotal = 0, fishTotalPages = 0;
+async function loadFishNotices() {
+  const fish = await api('/api/fish-notices?page=' + fishPage + '&size=' + fishSize);
+  const pg = (fish && fish.data) || {};
+  fishTotalPages = pg.totalPages || 0;
+  fishTotal = pg.totalElements != null ? pg.totalElements : (pg.content ? pg.content.length : 0);
+  FISH_NOTICES = pg.content || [];
+  renderFishNotices(FISH_NOTICES);
+  renderFishPager();
+}
+function renderFishPager() {
+  const info = document.getElementById('fishPagerInfo');
+  if (info) info.textContent = '第 ' + (fishPage + 1) + '/' + Math.max(fishTotalPages, 1) + ' 页 · 共 ' + fishTotal + ' 条';
+  const sel = document.getElementById('fishSizeSel');
+  if (sel) sel.value = fishSize;
+  const p = document.getElementById('fishPrevBtn'), n = document.getElementById('fishNextBtn');
+  if (p) p.disabled = fishPage <= 0;
+  if (n) n.disabled = fishPage >= fishTotalPages - 1 || fishTotalPages <= 1;
+}
+function fishPrev() { if (fishPage > 0) { fishPage--; loadFishNotices(); } }
+function fishNext() { if (fishPage < fishTotalPages - 1) { fishPage++; loadFishNotices(); } }
+function fishSizeChange(v) { fishSize = Number(v); fishPage = 0; loadFishNotices(); }
+
+function renderFishNotices(list) {
+  document.getElementById('fishCount').textContent = '共 ' + list.length + ' 条（最新在上）';
+  const tb = document.querySelector('#fishTable tbody');
+  tb.innerHTML = list.map(n => `<tr>
+    <td>${(n.createdAt || '').slice(0, 16)}</td>
+    <td><b>${n.title}</b></td>
+    <td class="muted" style="max-width:420px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${(n.content || '').replace(/\n/g, ' ')}</td>
+    <td class="op">
+      <button class="link-btn" onclick="fillFishForm(${n.id})">编辑</button>
+      <button class="danger-btn" onclick="deleteFishNotice(${n.id})">删除</button>
+    </td>
+  </tr>`).join('');
+}
+
+async function pushFishNotice() {
+  const title = document.getElementById('fishTitle').value.trim();
+  const content = document.getElementById('fishContent').value;
+  if (!title || !content) { alert('请填写标题与内容'); return; }
+  const body = JSON.stringify({ title, content });
+  if (editFishId) {
+    await api('/api/fish-notices/' + editFishId, { method: 'PUT', body });
+    editFishId = null;
+    document.getElementById('fishSubmitBtn').textContent = '推送鱼讯';
+  } else {
+    await api('/api/fish-notices', { method: 'POST', body });
+  }
+  document.getElementById('fishTitle').value = '';
+  document.getElementById('fishContent').value = '';
+  loadAll();
+}
+
+function fillFishForm(id) {
+  const all = FISH_NOTICES || [];
+  const n = all.find(x => x.id === id);
+  if (!n) return;
+  document.getElementById('fishTitle').value = n.title || '';
+  document.getElementById('fishContent').value = n.content || '';
+  editFishId = id;
+  document.getElementById('fishSubmitBtn').textContent = '保存修改';
+  document.getElementById('fishTitle').focus();
+}
+
+async function deleteFishNotice(id) {
+  const all = FISH_NOTICES || [];
+  const n = all.find(x => x.id === id);
+  if (!confirm('确定删除鱼讯「' + (n ? n.title : id) + '」？')) return;
+  await api('/api/fish-notices/' + id, { method: 'DELETE' });
+  if (editFishId === id) {
+    editFishId = null;
+    document.getElementById('fishSubmitBtn').textContent = '推送鱼讯';
+  }
+  loadAll();
+}
+
+/* ---------------- 用户 ---------------- */
+let USER_LIST = [];
+function renderUsers(list) {
+  USER_LIST = list || [];
+  const tb = document.querySelector('#userTable tbody');
+  tb.innerHTML = list.map(u => {
+    const safeName = (u.nickname || ('会员' + u.id)).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+    const isDeleted = !!u.deletedAt;
+    const rowStyle = isDeleted ? 'style="opacity:0.45"' : '';
+    const nameTag = isDeleted ? `<s>${u.nickname || '-'}</s> <span class="tag tag-red" style="font-size:10px;padding:1px 6px">已注销</span>` : (u.nickname || '-');
+    return `<tr ${rowStyle}>
+    <td>${u.id}</td><td>${nameTag}</td><td>${u.phone || '-'}</td>
+    <td>${u.level || '-'}</td><td>${u.storeId || '-'}</td>
+    <td class="op">
+      <button class="link-btn" onclick="openUserOrders(${u.id})">充值记录</button>
+      <button class="link-btn" onclick="openUserOrders(${u.id}, 'pay')">支付记录</button>
+      <button onclick="openAdjust(${u.id})">卡券发送</button>
+      <button class="danger-btn" onclick="doUserReduce(${u.id})">核销</button>
+      ${isDeleted
+        ? `<button class="link-btn" onclick="doUserRestore(${u.id},'${safeName}')">恢复</button>`
+        : `<button class="danger-btn" onclick="doUserDelete(${u.id},'${safeName}')">注销</button>`}
+    </td>
+  </tr>`;
+  }).join('');
+}
+
+/* 用户分页：加载一页并渲染 */
+async function loadUsers() {
+  const incDel = document.getElementById('includeDeletedChk') && document.getElementById('includeDeletedChk').checked;
+  const users = await api('/api/users?page=' + userPage + '&size=' + userSize + (incDel ? '&includeDeleted=true' : '') + (userKeyword ? '&keyword=' + encodeURIComponent(userKeyword) : ''));
+  const upg = users.data || {};
+  userTotalPages = upg.totalPages || 0;
+  userTotal = upg.totalElements != null ? upg.totalElements : (upg.content ? upg.content.length : 0);
+  renderUsers(upg.content || []);
+  renderUserPager();
+}
+function renderUserPager() {
+  const info = document.getElementById('userPagerInfo');
+  if (info) info.textContent = '第 ' + (userPage + 1) + '/' + Math.max(userTotalPages, 1) + ' 页 · 共 ' + userTotal + ' 人';
+  const sel = document.getElementById('userSizeSel');
+  if (sel) sel.value = userSize;
+  const p = document.getElementById('userPrevBtn'), n = document.getElementById('userNextBtn');
+  if (p) p.disabled = userPage <= 0;
+  if (n) n.disabled = userPage >= userTotalPages - 1 || userTotalPages <= 1;
+}
+function userPrev() { if (userPage > 0) { userPage--; loadUsers(); } }
+function userNext() { if (userPage < userTotalPages - 1) { userPage++; loadUsers(); } }
+function userSizeChange(v) { userSize = Number(v); userPage = 0; loadUsers(); }
+function searchUsers() {
+  userKeyword = (document.getElementById('userKeyword').value || '').trim();
+  userPage = 0;
+  loadUsers();
+}
+function resetUsers() {
+  document.getElementById('userKeyword').value = '';
+  userKeyword = '';
+  userPage = 0;
+  loadUsers();
+}
+
+/* 列表内「核销」按钮：确认后直接核销 1 次 */
+async function doUserReduce(userId) {
+  if (!confirm('确认核销 1 次？')) return;
+  await api('/api/cards/' + userId, { method: 'PUT', body: JSON.stringify({ op: 'reduce', times: 1 }) });
+  alert('已核销 1 次');
+  loadAll();
+}
+
+/* 列表内「注销用户」按钮：软删除，不清理关联数据，消费/统计记录完整保留 */
+async function doUserDelete(userId, userName) {
+  if (!confirm('确认注销用户「' + userName + '」？\n该用户的消费记录与充值数据将完整保留，统计不受影响。已注销用户重新登录后自动恢复。')) return;
+  try {
+    await api('/api/users/' + userId, { method: 'DELETE' });
+    alert('已注销用户「' + userName + '」');
+    loadUsers();
+  } catch (e) { /* api 已处理 401/403 */ }
+}
+
+/* 列表内「恢复用户」按钮 */
+async function doUserRestore(userId, userName) {
+  try {
+    await api('/api/users/' + userId + '/restore', { method: 'PUT' });
+    alert('已恢复用户「' + userName + '」');
+    loadUsers();
+  } catch (e) { /* api 已处理 401/403 */ }
+}
+
+/* 会员记录弹窗：充值记录 / 微信支付记录（各自分页） */
+let uoUserId = null;
+let uoRPage = 0, uoRTotalPages = 0, uoRTotal = 0, uoRSize = 10;
+let uoPPage = 0, uoPTotalPages = 0, uoPTotal = 0, uoPSize = 10;
+
+async function openUserOrders(userId, tab) {
+  uoUserId = userId;
+  const u = USER_LIST.find(x => x.id === userId);
+  const userName = u ? (u.nickname || ('会员' + userId)) : ('#' + userId);
+  document.getElementById('uoUserName').textContent = userName;
+  document.getElementById('userOrdersModal').style.display = 'block';
+  document.getElementById('userOrdersMask').style.display = 'block';
+  uoRPage = 0; uoPPage = 0;
+  try {
+    await Promise.all([loadUoRecharge(), loadUoPay()]);
+  } catch (e) { /* api 已处理 401 */ }
+  uoTab(tab === 'pay' ? 'pay' : 'recharge');
+}
+
+/* 充值记录：分页加载 + 渲染 */
+async function loadUoRecharge() {
+  const r = await api('/api/recharge-orders/user/' + uoUserId + '?page=' + uoRPage + '&size=' + uoRSize);
+  const pg = (r && r.data) || {};
+  uoRTotalPages = pg.totalPages || 0;
+  uoRTotal = pg.totalElements != null ? pg.totalElements : (pg.content ? pg.content.length : 0);
+  renderUoRecharge(pg.content || []);
+  renderUoRPager();
+}
+function renderUoRecharge(list) {
+  const tb1 = document.querySelector('#uoRechargeTable tbody');
+  tb1.innerHTML = list.length ? list.map(o => `<tr>
+    <td>${(o.createdAt || '').slice(0, 16)}</td>
+    <td>${o.orderNo}</td>
+    <td>${o.cardName || '次卡'}</td>
+    <td>${o.times} 次</td>
+    <td>${o.amount > 0 ? '¥' + yuan(o.amount) : '<span class="tag tag-blue">兑换券</span>'}</td>
+    <td>${o.payStatus === 'PAID' ? '<span class="tag tag-blue">已支付</span>' : '<span class="tag tag-orange">未支付</span>'}</td>
+  </tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center">暂无充值记录</td></tr>';
+}
+function renderUoRPager() {
+  const info = document.getElementById('uoRInfo');
+  if (info) info.textContent = '第 ' + (uoRPage + 1) + '/' + Math.max(uoRTotalPages, 1) + ' 页 · 共 ' + uoRTotal + ' 条';
+  const sel = document.getElementById('uoRSizeSel');
+  if (sel) sel.value = uoRSize;
+  const p = document.getElementById('uoRPrevBtn'), n = document.getElementById('uoRNextBtn');
+  if (p) p.disabled = uoRPage <= 0;
+  if (n) n.disabled = uoRPage >= uoRTotalPages - 1 || uoRTotalPages <= 1;
+}
+function uoRPrev() { if (uoRPage > 0) { uoRPage--; loadUoRecharge(); } }
+function uoRNext() { if (uoRPage < uoRTotalPages - 1) { uoRPage++; loadUoRecharge(); } }
+function uoRSizeChange(v) { uoRSize = Number(v); uoRPage = 0; loadUoRecharge(); }
+
+/* 微信支付记录：分页加载 + 渲染 */
+async function loadUoPay() {
+  const r = await api('/api/recharge-orders/user/' + uoUserId + '/paid?page=' + uoPPage + '&size=' + uoPSize);
+  const pg = (r && r.data) || {};
+  uoPTotalPages = pg.totalPages || 0;
+  uoPTotal = pg.totalElements != null ? pg.totalElements : (pg.content ? pg.content.length : 0);
+  renderUoPay(pg.content || []);
+  renderUoPPager();
+}
+function renderUoPay(list) {
+  const tb2 = document.querySelector('#uoPayTable tbody');
+  tb2.innerHTML = list.length ? list.map(o => `<tr>
+    <td>${(o.paidAt || o.createdAt || '').slice(0, 16)}</td>
+    <td>${o.orderNo}</td>
+    <td>${o.cardName || '次卡'}</td>
+    <td>¥${yuan(o.payAmount > 0 ? o.payAmount : o.amount)}</td>
+    <td><span class="tag tag-blue">已支付</span></td>
+  </tr>`).join('') : '<tr><td colspan="5" class="muted" style="text-align:center">暂无微信支付记录</td></tr>';
+}
+function renderUoPPager() {
+  const info = document.getElementById('uoPInfo');
+  if (info) info.textContent = '第 ' + (uoPPage + 1) + '/' + Math.max(uoPTotalPages, 1) + ' 页 · 共 ' + uoPTotal + ' 条';
+  const sel = document.getElementById('uoPSizeSel');
+  if (sel) sel.value = uoPSize;
+  const p = document.getElementById('uoPPrevBtn'), n = document.getElementById('uoPNextBtn');
+  if (p) p.disabled = uoPPage <= 0;
+  if (n) n.disabled = uoPPage >= uoPTotalPages - 1 || uoPTotalPages <= 1;
+}
+function uoPPrev() { if (uoPPage > 0) { uoPPage--; loadUoPay(); } }
+function uoPNext() { if (uoPPage < uoPTotalPages - 1) { uoPPage++; loadUoPay(); } }
+function uoPSizeChange(v) { uoPSize = Number(v); uoPPage = 0; loadUoPay(); }
+function closeUserOrders() {
+  document.getElementById('userOrdersModal').style.display = 'none';
+  document.getElementById('userOrdersMask').style.display = 'none';
+  uoUserId = null;
+}
+function uoTab(t) {
+  const isRecharge = t === 'recharge';
+  document.getElementById('uoRechargeWrap').style.display = isRecharge ? '' : 'none';
+  document.getElementById('uoPayWrap').style.display = isRecharge ? 'none' : '';
+  document.getElementById('uoTabRecharge').className = 'tab-btn' + (isRecharge ? ' active' : '');
+  document.getElementById('uoTabPay').className = 'tab-btn' + (isRecharge ? '' : ' active');
+}
+
+/* ---------------- 发卡 / 核销（+1/-1 快捷 + 密码验证 + 确认） ---------------- */
+let adjustUserId = null;
+
+function openAdjust(userId) {
+  adjustUserId = userId;
+  const u = USER_LIST.find(x => x.id === userId);
+  const userName = u ? (u.nickname || ('会员' + userId)) : ('#' + userId);
+  const line = document.getElementById('adjustUserLine');
+  line.textContent = '用户：' + (userName || ('#' + userId)) + ' ｜ 查询中...';
+  document.getElementById('adjustKind').value = 'CARD';
+  document.getElementById('adjustTimes').value = 1;
+  document.getElementById('adjustPwd').value = '';
+  document.getElementById('adjustCpType').value = 'CASH';
+  document.getElementById('adjustCpValue').value = '';
+  document.getElementById('adjustCpThreshold').value = '';
+  document.getElementById('adjustCpDays').value = '';
+  adjustKindChange();
+  document.getElementById('adjustMask').style.display = 'block';
+  document.getElementById('adjustModal').style.display = 'block';
+  // 展示当前次卡信息
+  api('/api/cards/status/' + userId).then((r) => {
+    const s = (r && r.data) || {};
+    if (s && s.hasCard) {
+      line.textContent = '用户：' + (userName || ('#' + userId)) + ' ｜ ' + (s.cardName || '次卡') + '：剩余 ' + s.remainTimes + ' / 共 ' + s.totalTimes + ' 次';
+    } else {
+      line.textContent = '用户：' + (userName || ('#' + userId)) + ' ｜ 暂无次卡';
+    }
+  }).catch(() => {
+    line.textContent = '用户：' + (userName || ('#' + userId));
+  });
+}
+
+function closeAdjust() {
+  document.getElementById('adjustMask').style.display = 'none';
+  document.getElementById('adjustModal').style.display = 'none';
+}
+
+/* 校验管理员密码（加次数前） */
+async function verifyAdminPwd() {
+  const pwd = document.getElementById('adjustPwd').value;
+  if (!pwd) { alert('请输入管理员密码'); return false; }
+  const r = await api('/api/auth/admin/verify', { method: 'POST', body: JSON.stringify({ password: pwd }) });
+  if (r.code === 0) return true;
+  alert(r.message || '密码错误');
+  return false;
+}
+
+/* 切换发送类型：次卡 / 优惠券 */
+function adjustKindChange() {
+  const isCard = document.getElementById('adjustKind').value === 'CARD';
+  document.getElementById('adjustCardRow').style.display = isCard ? '' : 'none';
+  document.getElementById('adjustCouponRow').style.display = isCard ? 'none' : '';
+}
+
+/* 发送：次卡加次数 / 优惠券发券，均需管理员密码 */
+async function doSendCard() {
+  if (!(await verifyAdminPwd())) return;
+  const kind = document.getElementById('adjustKind').value;
+  if (kind === 'CARD') {
+    const n = Number(document.getElementById('adjustTimes').value);
+    if (!n || isNaN(n) || n <= 0) { alert('请输入有效次数'); return; }
+    await api('/api/cards/' + adjustUserId, { method: 'PUT', body: JSON.stringify({ op: 'add', times: n }) });
+    alert('已加 ' + n + ' 次');
+  } else {
+    const type = document.getElementById('adjustCpType').value;
+    let value = Number(document.getElementById('adjustCpValue').value) || 0;
+    let threshold = Number(document.getElementById('adjustCpThreshold').value) || 0;
+    if (type === 'DISCOUNT') value = Math.round(value * 10);          // 9 → 90
+    else { value = Math.round(value * 100); threshold = Math.round(threshold * 100); } // 元 → 分
+    if (value <= 0) { alert('请填写有效的金额或折扣'); return; }
+    const days = Number(document.getElementById('adjustCpDays').value) || 0;
+    await api('/api/coupons/grant-to-user', {
+      method: 'POST',
+      body: JSON.stringify({ userId: adjustUserId, type, discountValue: value, threshold, validDays: days, scope: 'ALL' })
+    });
+    alert('优惠券已发送');
+  }
+  closeAdjust(); loadAll();
+}
+
+/* ---------------- 优惠券 ---------------- */
+const COUPON_STATUS_TEXT = { UNCLAIMED: '已分享', AVAILABLE: '可用', USED: '已使用', EXPIRED: '已过期' };
+const COUPON_TYPE_TEXT = { DISCOUNT: '折扣', CASH: '立减', FULL_REDUCTION: '满减', CARD: '次卡券' };
+const COUPON_SCOPE_TEXT = { ALL: '无限制', RECHARGE: '仅限次卡充值', SPOT: '仅限普通消费' };
+function couponScopeText(c) {
+  return COUPON_SCOPE_TEXT[c.scope] || '无限制';
+}
+function maskCode(code) {
+  if (!code || code.length <= 4) return code;
+  return code.slice(0, code.length - 4).replace(/./g, '*') + code.slice(-4);
+}
+function couponTypeDesc(c) {
+  if (c.type === 'CARD' || c.grantTimes > 0) return '赠送 ' + Math.max(c.grantTimes || 0, 1) + ' 次';
+  const base = COUPON_TYPE_TEXT[c.type] || c.type;
+  if (c.type === 'DISCOUNT') return base + ' / ' + (c.discountValue / 10) + '折';
+  if (c.type === 'CASH') return base + ' / 减' + yuan(c.discountValue) + '元';
+  return base + (c.threshold ? ' / 满' + yuan(c.threshold) + '元减' + yuan(c.discountValue) + '元' : ' / 减' + yuan(c.discountValue) + '元');
+}
+/* 优惠券分页 */
+async function loadCoupons() {
+  const cps = await api('/api/coupons?page=' + cpPage + '&size=' + cpSize);
+  const pg = (cps && cps.data) || {};
+  cpTotalPages = pg.totalPages || 0;
+  cpTotal = pg.totalElements != null ? pg.totalElements : (pg.content ? pg.content.length : 0);
+  COUPONS = pg.content || [];
+  renderCoupons(COUPONS);
+  renderCouponPager();
+}
+function renderCouponPager() {
+  const info = document.getElementById('couponPagerInfo');
+  if (info) info.textContent = '第 ' + (cpPage + 1) + '/' + Math.max(cpTotalPages, 1) + ' 页 · 共 ' + cpTotal + ' 张';
+  const sel = document.getElementById('couponSizeSel');
+  if (sel) sel.value = cpSize;
+  const p = document.getElementById('couponPrevBtn'), n = document.getElementById('couponNextBtn');
+  if (p) p.disabled = cpPage <= 0;
+  if (n) n.disabled = cpPage >= cpTotalPages - 1 || cpTotalPages <= 1;
+}
+function couponPrev() { if (cpPage > 0) { cpPage--; loadCoupons(); } }
+function couponNext() { if (cpPage < cpTotalPages - 1) { cpPage++; loadCoupons(); } }
+function couponSizeChange(v) { cpSize = Number(v); cpPage = 0; loadCoupons(); }
+
+/* ---------------- 自动送券设置 ---------------- */
+let POLICY_STATE = {};
+async function loadCouponPolicy() {
+  try {
+    const r = await api('/api/coupon-policy');
+    const list = (r && r.data) || [];
+    list.forEach((p) => {
+      POLICY_STATE[p.policyKey] = { enabled: !!p.enabled, scope: p.scope || 'ALL' };
+      if (p.policyKey === 'register_coupon') {
+        document.getElementById('regType').value = p.couponType || 'DISCOUNT';
+        document.getElementById('regScope').value = p.scope || 'ALL';
+        document.getElementById('regValue').value = fmtPolicyValue(p);
+        document.getElementById('regThreshold').value = (p.threshold || 0) / 100;
+        document.getElementById('regDays').value = p.validDays || 0;
+        // 二态开关按钮：启用 → 「关闭活动」；停用 → 「开启新人送券活动」
+        const en = !!p.enabled;
+        const tbtn = document.getElementById('regToggleBtn');
+        if (tbtn) tbtn.textContent = en ? '关闭活动' : '开启新人送券活动';
+      } else if (p.policyKey === 'broadcast_coupon') {
+        // 全员发券输入框回显数据库策略（仅回显，发送时按当前输入框值即时发）
+        document.getElementById('bcType').value = p.couponType || 'CASH';
+        document.getElementById('bcValue').value = fmtPolicyValue(p);
+        document.getElementById('bcDays').value = p.validDays || 0;
+      }
+    });
+  } catch (e) {}
+}
+function fmtPolicyValue(p) {
+  if (p.couponType === 'DISCOUNT') return (p.couponValue || 0) / 10;
+  return (p.couponValue || 0) / 100;
+}
+/* ---------------- 通用确认弹窗 ---------------- */
+let pendingConfirm = null;
+function showConfirm(title, content, onOk) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmContent').textContent = content;
+  pendingConfirm = onOk;
+  document.getElementById('confirmMask').style.display = 'block';
+  document.getElementById('confirmModal').style.display = 'block';
+}
+function closeConfirm() {
+  pendingConfirm = null;
+  document.getElementById('confirmMask').style.display = 'none';
+  document.getElementById('confirmModal').style.display = 'none';
+}
+function confirmOk() {
+  const fn = pendingConfirm;
+  closeConfirm();
+  if (fn) fn();
+}
+
+/* 新人送券二态开关：点击弹确认后再执行 */
+function toggleReg() {
+  const cur = POLICY_STATE['register_coupon'] || {};
+  const willEnable = !cur.enabled;
+  const scopeText = cur.scope === 'RECHARGE' ? '仅次卡' : cur.scope === 'SPOT' ? '仅现场消费' : '无限制';
+  showConfirm(
+    willEnable ? '开启新人送券活动' : '关闭新人送券活动',
+    willEnable ? '开启后，新注册用户将自动获得新人券（使用条件：' + scopeText + '）。确认开启？' : '确认关闭新人送券活动？关闭后新注册用户不再自动送券。',
+    () => savePolicy(willEnable)
+  );
+}
+/* 保存新人券策略：enabled=true 开启 / false 关闭（参数取当前表单值） */
+async function savePolicy(enabled) {
+  const type = document.getElementById('regType').value;
+  const scope = document.getElementById('regScope').value;
+  let value = Number(document.getElementById('regValue').value) || 0;
+  let threshold = Number(document.getElementById('regThreshold').value) || 0;
+  if (type === 'DISCOUNT') value = Math.round(value * 10);   // 9 → 90
+  else { value = Math.round(value * 100); threshold = Math.round(threshold * 100); } // 元 → 分
+  if (value <= 0) { alert('请填写有效的折扣或金额'); return; }
+  const days = Number(document.getElementById('regDays').value) || 0;
+  await api('/api/coupon-policy/register_coupon', { method: 'PUT', body: JSON.stringify({ enabled, couponType: type, couponValue: value, threshold, validDays: days, scope }) });
+  alert(enabled ? '已开启新人送券活动' : '已关闭新人送券活动');
+  loadCouponPolicy();
+}
+/* 一键给全部会员发券：按当前输入框值即时发送（body 覆盖策略），弹确认后再发送 */
+function doBroadcast() {
+  const type = document.getElementById('bcType').value;
+  const scope = document.getElementById('bcScope').value;
+  let value = Number(document.getElementById('bcValue').value) || 0;
+  let threshold = Number(document.getElementById('bcThreshold').value) || 0;
+  if (value <= 0) { alert('请填写有效的折扣或金额'); return; }
+  if (type === 'DISCOUNT') value = Math.round(value * 10);          // 9 → 90
+  else { value = Math.round(value * 100); threshold = Math.round(threshold * 100); } // 元 → 分
+  const days = Number(document.getElementById('bcDays').value) || 0;
+  const descType = type === 'DISCOUNT' ? document.getElementById('bcValue').value + '折'
+                  : (threshold > 0 ? '满' + (threshold / 100) + '元减' + (value / 100) + '元' : '减' + (value / 100) + '元');
+  const scopeText = scope === 'RECHARGE' ? '仅次卡' : scope === 'SPOT' ? '仅现场消费' : '无限制';
+  showConfirm('发送给全部会员', `将按当前设置（${descType}，使用条件：${scopeText}，有效${days || '永久'}）给每人发放一张券，此操作不可撤销。确认发送？`, async () => {
+    const r = await api('/api/coupon-policy/broadcast', {
+      method: 'POST',
+      body: JSON.stringify({ type, discountValue: value, threshold, validDays: days, scope })
+    });
+    alert('已发送 ' + ((r && r.data && r.data.count) || 0) + ' 张');
+    loadCoupons();
+  });
+}
+
+function renderCoupons(list) {
+  const tb = document.querySelector('#couponTable tbody');
+  tb.innerHTML = list.map(c => `<tr>
+    <td>${maskCode(c.code)}</td>
+    <td>${c.name}</td>
+    <td>${couponTypeDesc(c)}</td>
+    <td>${couponScopeText(c)}</td>
+    <td><div style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap" title="${c.userId ? (c.claimUserName || '') + ' ' + (c.claimPhone || '') : ''}">${c.userId ? (c.claimUserName || ('#' + c.userId)) + (c.claimPhone ? ' ' + c.claimPhone : '') : '<span class="muted">未领取</span>'}</div></td>
+    <td><span class="tag ${c.status === 'UNCLAIMED' ? 'tag-orange' : c.status === 'AVAILABLE' ? 'tag-blue' : ''}">${COUPON_STATUS_TEXT[c.status] || c.status}</span></td>
+    <td class="op">
+      <button class="link-btn" onclick="editCoupon(${c.id})">编辑</button>
+      <button class="link-btn" onclick="openShare('coupon', ${c.id})">分享</button>
+      <button class="danger-btn" onclick="deleteCoupon(${c.id})">删除</button>
+    </td>
+  </tr>`).join('');
+}
+
+/* 赠送次卡：只填次数 + 有效期，生成一张「次卡券」兑换码（type=CARD，用户兑换后自动发卡） */
+async function grantCard() {
+  const times = Number(document.getElementById('giftTimes').value);
+  if (!(times > 0)) { alert('请填写次数'); return; }
+  const validDays = parseInt(document.getElementById('giftValidDays').value) || 0;
+  await api('/api/coupons', { method: 'POST', body: JSON.stringify({
+    name: times + '次卡', type: 'CARD', grantTimes: times, validDays: validDays, scope: 'ALL'
+  }) });
+  document.getElementById('giftTimes').value = '';
+  document.getElementById('giftValidDays').value = '';
+  loadAll();
+}
+
+function editCoupon(id) {
+  const c = COUPONS.find(x => x.id === id);
+  if (!c) return;
+  editCouponId = id;
+  document.getElementById('ceName').value = c.name;
+  document.getElementById('ceType').value = c.type === 'CARD' ? 'CASH' : c.type; // 次卡券不在优惠券编辑中展示
+  document.getElementById('ceScope').value = c.scope || 'ALL';
+  document.getElementById('ceThreshold').value = c.threshold ? fenToYuan(c.threshold) : '';
+  document.getElementById('ceValue').value = c.type === 'DISCOUNT' ? (c.discountValue || '') : (c.discountValue ? fenToYuan(c.discountValue) : '');
+  document.getElementById('ceValidDays').value = '';
+  document.getElementById('cpEditModal').style.display = 'block';
+  document.getElementById('cpEditMask').style.display = 'block';
+}
+function closeCpEdit() {
+  document.getElementById('cpEditModal').style.display = 'none';
+  document.getElementById('cpEditMask').style.display = 'none';
+  editCouponId = null;
+}
+async function saveCouponEdit() {
+  const type = document.getElementById('ceType').value;
+  const body = {
+    name: document.getElementById('ceName').value.trim(),
+    type: type,
+    scope: document.getElementById('ceScope').value,
+    threshold: yuanToFen(document.getElementById('ceThreshold').value),
+    discountValue: type === 'DISCOUNT'
+      ? Number(document.getElementById('ceValue').value || 0)
+      : yuanToFen(document.getElementById('ceValue').value),
+    grantTimes: 0
+  };
+  const vd = document.getElementById('ceValidDays').value;
+  if (vd !== '') body.validDays = parseInt(vd) || 0; // 留空保持当前有效期；填 0 = 永久
+  if (!body.name) { alert('请填写名称'); return; }
+  await api('/api/coupons/' + editCouponId, { method: 'PUT', body: JSON.stringify(body) });
+  closeCpEdit();
+  loadAll();
+}
+
+async function grantCoupon() {
+  const type = document.getElementById('cpType').value;
+  const body = {
+    name: document.getElementById('cpName').value,
+    type: type,
+    scope: document.getElementById('cpScope').value,
+    threshold: yuanToFen(document.getElementById('cpThreshold').value),
+    discountValue: type === 'DISCOUNT'
+      ? Number(document.getElementById('cpValue').value || 0)
+      : yuanToFen(document.getElementById('cpValue').value),
+    grantTimes: 0,
+    validDays: parseInt(document.getElementById('cpValidDays').value) || 0
+  };
+  if (!body.name) { alert('请填写券名称'); return; }
+  await api('/api/coupons', { method: 'POST', body: JSON.stringify(body) });
+  document.getElementById('cpName').value = '';
+  document.getElementById('cpThreshold').value = '';
+  document.getElementById('cpValue').value = '';
+  document.getElementById('cpValidDays').value = '';
+  document.getElementById('cpScope').value = 'ALL';
+  loadAll();
+}
+
+async function deleteCoupon(id) {
+  const c = COUPONS.find(x => x.id === id);
+  if (!c) return;
+  if (!confirm('确定删除优惠券「' + c.name + '」？\n已领取该券的用户将无法继续使用。')) return;
+  await api('/api/coupons/' + id, { method: 'DELETE' });
+  loadAll();
+}
+
+/* ---------------- 赏金任务 ---------------- */
+function renderBounties(list) {
+  const tb = document.querySelector('#bountyTable tbody');
+  tb.innerHTML = list.map(b => `<tr>
+    <td>${b.id}</td>
+    <td><b>${b.title}</b></td>
+    <td>${b.subtitle || '-'}</td>
+    <td>${b.reward || '-'}</td>
+    <td>${b.status === 'ACTIVE' ? '<span class="tag tag-blue">显示</span>' : '<span class="tag tag-orange">隐藏</span>'}</td>
+    <td class="op">
+      <button class="link-btn" onclick="fillBountyForm(${b.id})">编辑</button>
+      <button class="danger-btn" onclick="deleteBounty(${b.id})">删除</button>
+    </td>
+  </tr>`).join('');
+}
+async function createBounty() {
+  const title = document.getElementById('boTitle').value.trim();
+  if (!title) { alert('请填写任务标题'); return; }
+  const body = {
+    title,
+    subtitle: document.getElementById('boSubtitle').value.trim() || null,
+    reward: document.getElementById('boReward').value.trim() || null,
+    description: document.getElementById('boDescription').value.trim() || null,
+    status: document.getElementById('boStatus').checked ? 'ACTIVE' : 'DISABLED'
+  };
+  if (editBountyId) {
+    await api('/api/bounties/' + editBountyId, { method: 'PUT', body: JSON.stringify(body) });
+    editBountyId = null;
+    document.getElementById('boSubmitBtn').textContent = '＋ 新建任务';
+  } else {
+    await api('/api/bounties', { method: 'POST', body: JSON.stringify(body) });
+  }
+  ['boTitle','boSubtitle','boReward','boDescription'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('boStatus').checked = false;
+  loadAll();
+}
+function fillBountyForm(id) {
+  const b = BOUNTIES.find(x => x.id === id);
+  if (!b) return;
+  document.getElementById('boTitle').value = b.title || '';
+  document.getElementById('boSubtitle').value = b.subtitle || '';
+  document.getElementById('boReward').value = b.reward || '';
+  document.getElementById('boDescription').value = b.description || '';
+  document.getElementById('boStatus').checked = b.status === 'ACTIVE';
+  editBountyId = id;
+  document.getElementById('boSubmitBtn').textContent = '保存修改';
+  document.getElementById('boTitle').focus();
+}
+async function deleteBounty(id) {
+  const b = BOUNTIES.find(x => x.id === id);
+  if (!b) return;
+  if (!confirm('确定删除任务「' + b.title + '」？')) return;
+  await api('/api/bounties/' + id, { method: 'DELETE' });
+  loadAll();
+}
+
+/* ---------------- 我的赏金（按用户手机号） ---------------- */
+function renderMyBounties(list) {
+  const tb = document.querySelector('#myBountyTable tbody');
+  tb.innerHTML = (list || []).map(b => `<tr>
+    <td>${b.phone || '-'}</td>
+    <td>${b.userName || '-'}</td>
+    <td><b>${b.label}</b></td>
+    <td>${b.amount}</td>
+    <td>${fmtDateTime(b.createdAt)}</td>
+    <td class="op">
+      <button class="link-btn" onclick="fillMyBountyForm(${b.id})">编辑</button>
+      <button class="danger-btn" onclick="deleteMyBounty(${b.id})">删除</button>
+    </td>
+  </tr>`).join('');
+}
+function renderMyBountyPager() {
+  document.getElementById('myBountyPageInfo').textContent =
+    '第 ' + (mbPage + 1) + '/' + Math.max(mbTotalPages, 1) + ' 页 · 共 ' + mbTotal + ' 条';
+  const sel = document.getElementById('myBountySizeSel');
+  if (sel) sel.value = mbSize;
+  document.getElementById('myBountyPrevBtn').disabled = mbPage <= 0;
+  document.getElementById('myBountyNextBtn').disabled = mbPage >= mbTotalPages - 1 || mbTotalPages <= 1;
+}
+function myBountyPrev() { if (mbPage > 0) { mbPage--; loadMyBounties(); } }
+function myBountyNext() { if (mbPage < mbTotalPages - 1) { mbPage++; loadMyBounties(); } }
+function myBountySizeChange(v) { mbSize = Number(v); mbPage = 0; loadMyBounties(); }
+async function loadMyBounties() {
+  const r = await api('/api/user-bounties?page=' + mbPage + '&size=' + mbSize);
+  const pg = r.data || {};
+  MYBOUNTIES = pg.content || [];
+  mbTotal = pg.total || 0;
+  mbTotalPages = pg.totalPages || 0;
+  if (pg.page != null) mbPage = pg.page;
+  renderMyBounties(MYBOUNTIES);
+  renderMyBountyPager();
+}
+async function createMyBounty() {
+  const phone = document.getElementById('mbPhone').value.trim();
+  const label = document.getElementById('mbLabel').value.trim();
+  const amount = document.getElementById('mbAmount').value.trim();
+  if (!phone) { alert('请填写手机号'); return; }
+  if (!label) { alert('请选择赏金标签'); return; }
+  if (amount === '' || isNaN(Number(amount))) { alert('请填写有效的赏金数值'); return; }
+  const body = {
+    phone,
+    userName: document.getElementById('mbUserName').value.trim() || null,
+    label,
+    amount: Number(amount)
+  };
+  if (editMyBountyId) {
+    await api('/api/user-bounties/' + editMyBountyId, { method: 'PUT', body: JSON.stringify(body) });
+    editMyBountyId = null;
+    document.getElementById('mbSubmitBtn').textContent = '＋ 添加赏金';
+  } else {
+    await api('/api/user-bounties', { method: 'POST', body: JSON.stringify(body) });
+  }
+  ['mbPhone','mbUserName','mbLabel','mbAmount'].forEach(id => document.getElementById(id).value = '');
+  loadMyBounties();
+}
+function fillMyBountyForm(id) {
+  const b = MYBOUNTIES.find(x => x.id === id);
+  if (!b) return;
+  document.getElementById('mbPhone').value = b.phone || '';
+  document.getElementById('mbUserName').value = b.userName || '';
+  document.getElementById('mbLabel').value = b.label || '';
+  document.getElementById('mbAmount').value = b.amount != null ? b.amount : '';
+  editMyBountyId = id;
+  document.getElementById('mbSubmitBtn').textContent = '保存修改';
+}
+async function deleteMyBounty(id) {
+  if (!confirm('确定删除该赏金明细？')) return;
+  await api('/api/user-bounties/' + id, { method: 'DELETE' });
+  loadMyBounties();
+}
+
+/* ---------------- 排行榜信息（后台预览） ---------------- */
+function renderLeaderboardLabelOptions() {
+  const sel = document.getElementById('lbLabel');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">全部标签</option>' +
+    (BOUNTY_LABELS || []).map(l => `<option value="${l.name}">${l.name}</option>`).join('');
+}
+let LBOARD_ROWS = [];
+let lbPage = 0, lbSize = 10, lbTotal = 0, lbTotalPages = 0;
+async function loadLeaderboard() {
+  const period = document.getElementById('lbPeriod').value || 'ALL';
+  const label = document.getElementById('lbLabel').value || '';
+  const qs = 'period=' + period + (label ? '&label=' + encodeURIComponent(label) : '');
+  const r = await api('/api/user-bounties/leaderboard?' + qs);
+  LBOARD_ROWS = (r.data || []).flatMap(g =>
+    (g.rankings || []).map(item => Object.assign({ label: g.label }, item)));
+  lbTotal = LBOARD_ROWS.length;
+  lbTotalPages = Math.max(Math.ceil(lbTotal / lbSize), 1);
+  lbPage = 0;
+  renderLbRows();
+  renderLbPager();
+}
+function renderLbRows() {
+  const tb = document.querySelector('#leaderboardTable tbody');
+  const rows = LBOARD_ROWS.slice(lbPage * lbSize, (lbPage + 1) * lbSize);
+  tb.innerHTML = rows.length ? rows.map(item => `<tr>
+    <td><b>${item.label}</b></td>
+    <td>${item.rank}</td>
+    <td>${item.userName || '-'}</td>
+    <td>${item.phone || '-'}</td>
+    <td>${item.total}</td>
+  </tr>`).join('') : '<tr><td colspan="5" class="muted" style="text-align:center">暂无排行数据</td></tr>';
+}
+function renderLbPager() {
+  const info = document.getElementById('lbPagerInfo');
+  if (info) info.textContent = '第 ' + (lbPage + 1) + '/' + Math.max(lbTotalPages, 1) + ' 页 · 共 ' + lbTotal + ' 条';
+  const sel = document.getElementById('lbSizeSel');
+  if (sel) sel.value = lbSize;
+  const p = document.getElementById('lbPrevBtn'), n = document.getElementById('lbNextBtn');
+  if (p) p.disabled = lbPage <= 0;
+  if (n) n.disabled = lbPage >= lbTotalPages - 1 || lbTotalPages <= 1;
+}
+function lbPrev() { if (lbPage > 0) { lbPage--; renderLbRows(); renderLbPager(); } }
+function lbNext() { if (lbPage < lbTotalPages - 1) { lbPage++; renderLbRows(); renderLbPager(); } }
+function lbSizeChange(v) { lbSize = Number(v); loadLeaderboard(); }
+
+/* ---------------- 赏金标签 ---------------- */
+function renderLabels(list) {
+  const tb = document.querySelector('#labelTable tbody');
+  tb.innerHTML = (list || []).map(l => `<tr>
+    <td>${l.id}</td>
+    <td><b>${l.name}</b></td>
+    <td class="op">
+      <button class="link-btn" onclick="fillLabelForm(${l.id})">重命名</button>
+      <button class="danger-btn" onclick="deleteLabel(${l.id})">删除</button>
+    </td>
+  </tr>`).join('');
+}
+async function createLabel() {
+  const name = document.getElementById('blName').value.trim();
+  if (!name) { alert('请填写标签名称'); return; }
+  if (editLabelId) {
+    await api('/api/bounty-labels/' + editLabelId, { method: 'PUT', body: JSON.stringify({ name }) });
+    editLabelId = null;
+    document.getElementById('blSubmitBtn').textContent = '＋ 新建标签';
+  } else {
+    await api('/api/bounty-labels', { method: 'POST', body: JSON.stringify({ name }) });
+  }
+  document.getElementById('blName').value = '';
+  loadAll();
+}
+function fillLabelForm(id) {
+  const l = BOUNTY_LABELS.find(x => x.id === id);
+  if (!l) return;
+  document.getElementById('blName').value = l.name || '';
+  editLabelId = id;
+  document.getElementById('blSubmitBtn').textContent = '保存修改';
+}
+async function deleteLabel(id) {
+  const l = BOUNTY_LABELS.find(x => x.id === id);
+  if (!l) return;
+  if (!confirm('确定删除标签「' + l.name + '」？\n已使用该标签的赏金记录将无法再录入同标签新数据，但历史数据不受影响。')) return;
+  await api('/api/bounty-labels/' + id, { method: 'DELETE' });
+  loadAll();
+}
+/* 把赏金标签填入「我的赏金」表单的下拉 */
+function renderLabelOptions() {
+  const sel = document.getElementById('mbLabel');
+  const cur = sel ? sel.value : '';
+  sel.innerHTML = '<option value="">-- 请选择标签 --</option>' +
+    (BOUNTY_LABELS || []).map(l => `<option value="${l.name}">${l.name}</option>`).join('');
+  if (cur) sel.value = cur;
+}
+
+/* ---------------- 现场消费物品 ---------------- */
+function renderSpotProducts(list) {
+  const tb = document.querySelector('#spotTable tbody');
+  tb.innerHTML = (list || []).map(p => `<tr>
+    <td>${p.id}</td>
+    <td><b>${p.name}</b></td>
+    <td>${(p.price / 100).toFixed(2)}</td>
+    <td>${p.status === 'ACTIVE' ? '<span class="tag tag-blue">启用</span>' : '<span class="tag tag-orange">停用</span>'}</td>
+    <td class="op">
+      <button class="link-btn" onclick="fillSpotForm(${p.id})">编辑</button>
+      <button class="danger-btn" onclick="deleteSpotProduct(${p.id})">删除</button>
+    </td>
+  </tr>`).join('');
+}
+async function createSpotProduct() {
+  const name = document.getElementById('spName').value.trim();
+  const price = document.getElementById('spPrice').value.trim();
+  if (!name) { alert('请填写物品名称'); return; }
+  if (price === '' || isNaN(Number(price)) || Number(price) < 0) { alert('请填写有效的价格（元）'); return; }
+  const body = {
+    name,
+    price: Math.round(Number(price) * 100),
+    status: document.getElementById('spStatus').checked ? 'ACTIVE' : 'DISABLED'
+  };
+  if (editSpotId) {
+    await api('/api/spot-products/' + editSpotId, { method: 'PUT', body: JSON.stringify(body) });
+    editSpotId = null;
+    document.getElementById('spSubmitBtn').textContent = '＋ 新建物品';
+  } else {
+    await api('/api/spot-products', { method: 'POST', body: JSON.stringify(body) });
+  }
+  document.getElementById('spName').value = '';
+  document.getElementById('spPrice').value = '';
+  document.getElementById('spStatus').checked = true;
+  loadAll();
+}
+function fillSpotForm(id) {
+  const p = SPOT_PRODUCTS.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('spName').value = p.name || '';
+  document.getElementById('spPrice').value = (p.price / 100).toFixed(2).replace(/\.?0+$/, '');
+  document.getElementById('spStatus').checked = p.status === 'ACTIVE';
+  editSpotId = id;
+  document.getElementById('spSubmitBtn').textContent = '保存修改';
+}
+async function deleteSpotProduct(id) {
+  const p = SPOT_PRODUCTS.find(x => x.id === id);
+  if (!p) return;
+  if (!confirm('确定删除物品「' + p.name + '」？')) return;
+  await api('/api/spot-products/' + id, { method: 'DELETE' });
+  loadAll();
+}
+
+function renderAudit(list) {
+  const tb = document.querySelector('#auditTable tbody');
+  tb.innerHTML = list.map(l => `<tr>
+    <td>${l.createdAt || ''}</td><td>${l.username}</td><td>${l.action}</td>
+    <td>${l.target}</td><td>${l.detail}</td>
+  </tr>`).join('');
+}
+
+/* ---------------- 审计日志（分页） ---------------- */
+let audPage = 0, audSize = 10, audTotal = 0, audTotalPages = 0;
+async function loadAudit() {
+  const logs = await api('/api/audit?page=' + audPage + '&size=' + audSize);
+  const pg = (logs && logs.data) || {};
+  audTotalPages = pg.totalPages || 0;
+  audTotal = pg.totalElements != null ? pg.totalElements : (pg.content ? pg.content.length : 0);
+  renderAudit(pg.content || []);
+  renderAudPager();
+}
+function renderAudPager() {
+  const info = document.getElementById('audPagerInfo');
+  if (info) info.textContent = '第 ' + (audPage + 1) + '/' + Math.max(audTotalPages, 1) + ' 页 · 共 ' + audTotal + ' 条';
+  const sel = document.getElementById('audSizeSel');
+  if (sel) sel.value = audSize;
+  const p = document.getElementById('audPrevBtn'), n = document.getElementById('audNextBtn');
+  if (p) p.disabled = audPage <= 0;
+  if (n) n.disabled = audPage >= audTotalPages - 1 || audTotalPages <= 1;
+}
+function audPrev() { if (audPage > 0) { audPage--; loadAudit(); } }
+function audNext() { if (audPage < audTotalPages - 1) { audPage++; loadAudit(); } }
+function audSizeChange(v) { audSize = Number(v); audPage = 0; loadAudit(); }
+
+/* ---------------- 分享到微信 ---------------- */
+let pendingShare = null;
+
+function openShare(kind, id) {
+  pendingShare = { kind, id };
+  document.getElementById('sharePwd').value = '';
+  document.getElementById('pwdModal').style.display = 'block';
+  document.getElementById('pwdMask').style.display = 'block';
+}
+function closePwd() {
+  pendingShare = null;
+  document.getElementById('pwdModal').style.display = 'none';
+  document.getElementById('pwdMask').style.display = 'none';
+}
+function confirmPwd() {
+  const pwd = document.getElementById('sharePwd').value;
+  if (!pwd) { alert('请输入管理员密码'); return; }
+  // 本地校验：与登录时输入的密码一致即可
+  // 由于页面不保存密码，这里通过再次请求登录接口校验
+  const username = ADMIN_USER || (document.getElementById('username').value || 'admin').trim();
+  fetch('/api/auth/admin/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password: pwd })
+  }).then(r => r.json()).then(res => {
+    if (res.code !== 0) { alert('密码错误'); return; }
+    const { kind, id } = pendingShare;
+    closePwd();
+    doOpenShare(kind, id);
+  }).catch(() => alert('校验失败，请重试'));
+}
+
+function doOpenShare(kind, id) {
+  const link = location.origin + '/share/' + kind + '/' + id;
+  const card = kind === 'card' ? PRODUCTS.find(x => x.id === id) : null;
+  const coupon = kind === 'coupon' ? COUPONS.find(x => x.id === id) : null;
+  if (!card && !coupon) return;
+  const isCardCoupon = coupon && (coupon.type === 'CARD' || coupon.grantTimes > 0);
+  let html, text;
+  if (card) {
+    const validity = card.validDays > 0 ? ('有效期 ' + card.validDays + ' 天') : '长期有效';
+    const cardName = card.times + '次卡';
+    html = `<div class="sp-head" style="position:relative;background:linear-gradient(180deg,#0c0c10 0%,#15131a 100%);padding:18px 20px 14px;border-bottom:1px solid rgba(212,175,55,.5);text-align:center">
+              <svg viewBox="0 0 360 110" preserveAspectRatio="none" style="position:absolute;left:0;right:0;top:0;width:100%;height:110px;pointer-events:none">
+                <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#3a2a00" stop-opacity="0"/><stop offset=".5" stop-color="#fff5cc"/><stop offset="1" stop-color="#3a2a00" stop-opacity="0"/></linearGradient>
+                <filter id="f1" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+                <radialGradient id="sp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff8d4"/><stop offset="1" stop-color="#d4af37" stop-opacity="0"/></radialGradient></defs>
+                <g filter="url(#f1)" fill="none" stroke="url(#g1)" stroke-linecap="round">
+                  <path d="M-10,70 C60,10 150,90 240,30 S340,80 370,50" stroke-width="6" opacity=".7"/>
+                  <path d="M-10,70 C60,10 150,90 240,30 S340,80 370,50" stroke-width="2.5"/>
+                </g>
+                <g fill="url(#sp)"><circle cx="30" cy="68" r="2"/><circle cx="70" cy="40" r="1.6"/><circle cx="110" cy="80" r="2.4"/><circle cx="150" cy="44" r="1.8"/><circle cx="200" cy="62" r="2.2"/><circle cx="250" cy="38" r="2"/><circle cx="300" cy="68" r="1.8"/><circle cx="340" cy="52" r="2"/></g>
+              </svg>
+              <div style="position:relative;z-index:2;display:inline-block;padding:6px 18px;background:rgba(212,175,55,.14);border:1px solid rgba(212,175,55,.6);border-radius:999px;color:#d4af37;font-size:18px;letter-spacing:4px;font-weight:700">次卡</div>
+              <div style="position:relative;z-index:2;color:#d4af37;font-size:12px;letter-spacing:4px;font-weight:600;margin-top:6px">示例钓场</div>
+              <div style="position:relative;z-index:2;color:#d4af37;font-size:18px;font-weight:700;margin-top:4px">${cardName}</div>
+              <div style="position:relative;z-index:2;display:inline-block;margin-top:8px;padding:4px 12px;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.45);border-radius:999px;color:#d4af37;font-size:12px">${validity}</div>
+            </div>
+            <div class="sp-body" style="background:#0f0f12">
+              <div style="text-align:center;padding:14px 0 4px">
+                <span style="color:#d4af37;font-size:30px;font-weight:800">¥${yuan(card.price)}</span>
+              </div>
+              <div style="text-align:center;color:#8a8f98;font-size:12px;margin-bottom:10px">路亚垂钓 · 计次消费</div>
+              <div class="sp-line"><span>可用次数</span><b style="color:#f2f2f4">${card.times} 次</b></div>
+              <div class="sp-line"><span>使用方式</span><b style="color:#f2f2f4">到店出示本卡核销</b></div>
+            </div>`;
+    text = `【示例品牌】${cardName}｜路亚垂钓计次卡，共 ${card.times} 次，仅需 ¥${yuan(card.price)}（${validity}）。到店出示本卡即可核销。查看详情：${link}`;
+  } else {
+    const desc = isCardCoupon
+      ? ('赠送 ' + Math.max(coupon.grantTimes || 0, 1) + ' 次')
+      : coupon.type === 'DISCOUNT'
+        ? (coupon.discountValue / 10) + '折'
+        : coupon.type === 'CASH'
+          ? '立减' + yuan(coupon.discountValue) + '元'
+          : (coupon.threshold > 0 ? '满' + yuan(coupon.threshold) + '元减' + yuan(coupon.discountValue) + '元' : '立减' + yuan(coupon.discountValue) + '元');
+    const validText = coupon.expireAt ? '有效期至 ' + coupon.expireAt : '长期有效';
+    const subtitle = isCardCoupon ? '次卡券 · 兑换后自动发卡' : (coupon.type === 'DISCOUNT' ? '折扣券' : coupon.type === 'CASH' ? '立减券 · 无门槛' : '满减券');
+    const typeLabel = isCardCoupon ? '次卡券' : '优惠券';
+    html = `<div class="sp-head" style="position:relative;background:linear-gradient(180deg,#0c0c10 0%,#15131a 100%);padding:18px 20px 14px;border-bottom:1px solid rgba(212,175,55,.5);text-align:center">
+              <svg viewBox="0 0 360 110" preserveAspectRatio="none" style="position:absolute;left:0;right:0;top:0;width:100%;height:110px;pointer-events:none">
+                <defs><linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#3a2a00" stop-opacity="0"/><stop offset=".5" stop-color="#fff5cc"/><stop offset="1" stop-color="#3a2a00" stop-opacity="0"/></linearGradient>
+                <filter id="f2" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+                <radialGradient id="sp2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff8d4"/><stop offset="1" stop-color="#d4af37" stop-opacity="0"/></radialGradient></defs>
+                <g filter="url(#f2)" fill="none" stroke="url(#g2)" stroke-linecap="round">
+                  <path d="M-10,76 C60,16 150,96 240,36 S340,86 370,56" stroke-width="6" opacity=".7"/>
+                  <path d="M-10,76 C60,16 150,96 240,36 S340,86 370,56" stroke-width="2.5"/>
+                </g>
+                <g fill="url(#sp2)"><circle cx="30" cy="74" r="2"/><circle cx="70" cy="46" r="1.6"/><circle cx="110" cy="86" r="2.4"/><circle cx="150" cy="50" r="1.8"/><circle cx="200" cy="68" r="2.2"/><circle cx="250" cy="44" r="2"/><circle cx="300" cy="74" r="1.8"/><circle cx="340" cy="58" r="2"/></g>
+              </svg>
+              <div style="position:relative;z-index:2;display:inline-block;padding:6px 18px;background:rgba(212,175,55,.14);border:1px solid rgba(212,175,55,.6);border-radius:999px;color:#d4af37;font-size:18px;letter-spacing:4px;font-weight:700">${typeLabel}</div>
+              <div style="position:relative;z-index:2;color:#d4af37;font-size:12px;letter-spacing:4px;font-weight:600;margin-top:6px">示例钓场</div>
+              <div style="position:relative;z-index:2;color:#d4af37;font-size:18px;font-weight:700;margin-top:4px">${coupon.name}</div>
+              <div style="position:relative;z-index:2;display:inline-block;margin-top:8px;padding:4px 12px;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.45);border-radius:999px;color:#d4af37;font-size:12px">${validText}</div>
+            </div>
+            <div class="sp-body" style="background:#0f0f12">
+              <div style="text-align:center;padding:14px 0 4px">
+                <span style="color:#d4af37;font-size:30px;font-weight:800">${desc}</span>
+              </div>
+              <div style="text-align:center;color:#8a8f98;font-size:12px;margin-bottom:10px">${subtitle}</div>
+              <div class="sp-line"><span>券码</span><b style="color:#f2f2f4">${coupon.code}</b></div>
+              <div class="sp-line"><span>领取方式</span><b style="color:#f2f2f4">凭券码在「我的-卡券兑换」输入兑换</b></div>
+            </div>`;
+    text = `【示例品牌】${coupon.name}：${desc}（${validText}）。凭券码 ${coupon.code} 在小程序「我的-卡券兑换」输入即可兑换。查看详情：${link}`;
+  }
+  shareData = { link, text, kind, id };
+  document.getElementById('sharePreview').innerHTML = html;
+  document.getElementById('shareLink').value = link;
+  document.getElementById('shareImageBox').style.display = 'none';
+  document.getElementById('shareModal').style.display = 'block';
+  document.getElementById('shareMask').style.display = 'block';
+}
+function closeShare() {
+  document.getElementById('shareModal').style.display = 'none';
+  document.getElementById('shareMask').style.display = 'none';
+  shareData = null;
+}
+function copyText(txt, tip) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => alert(tip), () => fallbackCopy(txt, tip));
+  } else {
+    fallbackCopy(txt, tip);
+  }
+}
+function fallbackCopy(txt, tip) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); alert(tip); } catch (e) { alert('复制失败，请手动复制'); }
+  document.body.removeChild(ta);
+}
+function copyShareLink() {
+  if (!shareData) return;
+  copyText(shareData.link, '链接已复制，粘贴到微信对话即可');
+  // 记录发送记录（LINK）
+  api('/api/share/record-link', {
+    method: 'POST',
+    body: JSON.stringify({ type: shareData.kind, id: shareData.id })
+  }).then(() => loadShareRecords()).catch(() => {});
+}
+function copyShareText() { if (shareData) copyText(shareData.text, '文案已复制，粘贴到微信对话即可'); }
+
+/* 生成分享图片（JPG 存本地）并展示预览 */
+async function genShareImage() {
+  if (!shareData) return;
+  const btn = document.querySelector('#shareModal button.btn-gold');
+  const old = btn.textContent;
+  btn.textContent = '生成中...';
+  try {
+    const res = await api('/api/share/generate-image', {
+      method: 'POST',
+      body: JSON.stringify({ type: shareData.kind, id: shareData.id })
+    });
+    if (res.code !== 0) { alert(res.message || '生成失败'); return; }
+    document.getElementById('shareImageImg').src = res.data.imageUrl + '?t=' + Date.now();
+    document.getElementById('shareImageBox').style.display = 'block';
+    loadShareRecords();
+  } catch (e) {
+    alert('图片生成失败');
+  } finally {
+    btn.textContent = old;
+  }
+}
+
+/* ---------------- 发送记录（仅后台，分页） ---------------- */
+let srPage = 0;
+let srSize = 10;
+let srTotal = 0;
+let srTotalPages = 0;
+async function loadShareRecords() {
+  try {
+    const res = await api('/api/share/records?page=' + srPage + '&size=' + srSize);
+    const pg = (res && res.data) || {};
+    srTotalPages = pg.totalPages || 0;
+    srTotal = pg.totalElements != null ? pg.totalElements : (pg.content ? pg.content.length : 0);
+    renderShareRecords(pg.content || []);
+    renderSrPager();
+  } catch (e) {}
+}
+function renderSrPager() {
+  const info = document.getElementById('srPagerInfo');
+  if (info) info.textContent = '第 ' + (srPage + 1) + '/' + Math.max(srTotalPages, 1) + ' 页 · 共 ' + srTotal + ' 条';
+  const sel = document.getElementById('srSizeSel');
+  if (sel) sel.value = srSize;
+  const p = document.getElementById('srPrevBtn'), n = document.getElementById('srNextBtn');
+  if (p) p.disabled = srPage <= 0;
+  if (n) n.disabled = srPage >= srTotalPages - 1 || srTotalPages <= 1;
+}
+function srPrev() { if (srPage > 0) { srPage--; loadShareRecords(); } }
+function srNext() { if (srPage < srTotalPages - 1) { srPage++; loadShareRecords(); } }
+function srSizeChange(v) { srSize = Number(v); srPage = 0; loadShareRecords(); }
+function renderShareRecords(list) {
+  const tb = document.querySelector('#shareRecordTable tbody');
+  tb.innerHTML = list.map(r => `<tr>
+    <td>${r.type === 'CARD' ? '次卡' : '优惠券'}</td>
+    <td>${r.targetName || '-'}</td>
+    <td><span class="tag ${r.channel === 'IMAGE' ? '' : 'tag-blue'}">${r.channel === 'IMAGE' ? '🖼 图片' : '🔗 链接'}</span></td>
+    <td>${r.channel === 'IMAGE' && r.imagePath
+      ? `<a href="${r.imagePath}" target="_blank" style="color:#005BE6">预览</a>`
+      : `<a href="${r.shareUrl}" target="_blank" style="color:#005BE6">${(r.shareUrl || '').replace('http://localhost:8080', '')}</a>`}</td>
+    <td>${r.operator || '-'}</td>
+    <td>${r.createdAt ? r.createdAt.replace('T', ' ').slice(0, 19) : '-'}</td>
+  </tr>`).join('');
+}
+
+// 若已有 token 直接进
+if (TOKEN) {
+  document.getElementById('loginCard').style.display = 'none';
+  document.getElementById('topNav').style.display = 'flex';
+  showDash();
+  loadAll().catch(()=>{});
+}
+</script>
+</body>
+</html>

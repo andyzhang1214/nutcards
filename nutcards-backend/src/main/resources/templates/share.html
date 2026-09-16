@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title th:text="${title}">卡券 · 示例品牌</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #050507; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { position: relative; width: 100%; max-width: 420px; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg,#0c0c10 0%, #15131a 100%); border: 1px solid rgba(212,175,55,.5); box-shadow: 0 20px 60px rgba(212,175,55,.15), 0 6px 20px rgba(0,0,0,.6); }
+    .band { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 240px; pointer-events: none; }
+    .body { position: relative; padding: 28px 24px 24px; }
+    .head { position: relative; z-index: 2; margin-top: 78px; text-align: center; }
+    .type-tag { display: inline-block; padding: 6px 20px; background: rgba(212,175,55,.14); border: 1px solid rgba(212,175,55,.6); border-radius: 999px; color: #d4af37; font-size: 20px; letter-spacing: 4px; font-weight: 700; margin-bottom: 12px; }
+    .brand { font-size: 12px; color: #d4af37; letter-spacing: 4px; font-weight: 600; }
+    .name { font-size: 28px; font-weight: 700; margin-top: 8px; color: #d4af37; }
+    .validity-top { display: inline-block; margin-top: 14px; padding: 6px 16px; background: rgba(212,175,55,.12); border: 1px solid rgba(212,175,55,.45); border-radius: 999px; color: #d4af37; font-size: 13px; letter-spacing: 1px; }
+    .desc { text-align: center; padding: 24px 0 12px; position: relative; z-index: 2; }
+    .desc .main { font-size: 42px; font-weight: 800; color: #d4af37; letter-spacing: 2px; line-height: 1.2; }
+    .desc .main small { font-size: 16px; font-weight: 500; margin-right: 4px; color: #e9c873; }
+    .subtitle { text-align: center; color: #8a8f98; font-size: 13px; margin-bottom: 16px; }
+    .rows { position: relative; z-index: 2; }
+    .row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px dashed rgba(212,175,55,.22); font-size: 14px; }
+    .row:last-child { border-bottom: none; }
+    .row .k { color: #8a8f98; }
+    .row .v { font-weight: 600; color: #f2f2f4; }
+    .tip { margin-top: 18px; background: rgba(212,175,55,.08); border: 1px solid rgba(212,175,55,.3); border-radius: 12px; padding: 14px 14px; color: #e9c873; font-size: 13px; line-height: 1.7; position: relative; z-index: 2; }
+    .foot { text-align: center; color: #6a6e76; font-size: 12px; padding: 14px; border-top: 1px solid rgba(212,175,55,.15); letter-spacing: 2px; position: relative; z-index: 2; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- 金色粒子光带背景 SVG -->
+    <svg class="band" viewBox="0 0 420 240" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0"   stop-color="#3a2a00" stop-opacity="0"/>
+          <stop offset=".18" stop-color="#d4af37" stop-opacity=".65"/>
+          <stop offset=".5"  stop-color="#fff5cc" stop-opacity="1"/>
+          <stop offset=".82" stop-color="#d4af37" stop-opacity=".65"/>
+          <stop offset="1"   stop-color="#3a2a00" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="glow" x="-30%" y="-60%" width="160%" height="220%">
+          <feGaussianBlur stdDeviation="4" result="b1"/>
+          <feGaussianBlur stdDeviation="1.2" in="SourceGraphic" result="b2"/>
+          <feMerge><feMergeNode in="b1"/><feMergeNode in="b2"/></feMerge>
+        </filter>
+        <radialGradient id="spark" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff8d4" stop-opacity="1"/>
+          <stop offset=".6" stop-color="#d4af37" stop-opacity=".6"/>
+          <stop offset="1" stop-color="#d4af37" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <g filter="url(#glow)" fill="none" stroke="url(#lineGrad)" stroke-linecap="round">
+        <path d="M-10,170 C60,40 160,220 260,60 S380,200 430,90" stroke-width="9" opacity=".75"/>
+        <path d="M-10,170 C60,40 160,220 260,60 S380,200 430,90" stroke-width="3.5" opacity="1"/>
+        <path d="M-10,175 C60,55 160,205 260,80 S380,180 430,105" stroke-width="1.5" opacity=".9"/>
+      </g>
+
+      <g fill="url(#spark)">
+        <circle cx="14"  cy="160" r="2.6"/><circle cx="34"  cy="118" r="1.6"/><circle cx="58"  cy="76"  r="2.2"/>
+        <circle cx="78"  cy="98"  r="1.4"/><circle cx="100" cy="155" r="2.8"/><circle cx="122" cy="190" r="1.6"/>
+        <circle cx="142" cy="130" r="2.2"/><circle cx="164" cy="80"  r="3.2"/><circle cx="184" cy="124" r="1.8"/>
+        <circle cx="206" cy="200" r="2.4"/><circle cx="226" cy="148" r="1.6"/><circle cx="248" cy="86"  r="2.8"/>
+        <circle cx="268" cy="62"  r="3.0"/><circle cx="290" cy="118" r="1.8"/><circle cx="310" cy="172" r="2.2"/>
+        <circle cx="332" cy="142" r="1.4"/><circle cx="352" cy="102" r="2.6"/><circle cx="374" cy="158" r="1.8"/>
+        <circle cx="394" cy="118" r="2.0"/><circle cx="410" cy="92"  r="2.4"/><circle cx="426" cy="98"  r="1.6"/>
+        <circle cx="44"  cy="142" r="1.2"/><circle cx="138" cy="172" r="1.4"/><circle cx="222" cy="60"  r="1.4"/>
+        <circle cx="298" cy="60"  r="1.2"/><circle cx="358" cy="62"  r="1.2"/>
+      </g>
+      <g fill="#d4af37" opacity=".55">
+        <circle cx="46"  cy="30"  r=".9"/><circle cx="112" cy="220" r=".8"/><circle cx="196" cy="36"  r=".9"/>
+        <circle cx="258" cy="218" r=".8"/><circle cx="322" cy="40"  r=".9"/><circle cx="388" cy="208" r=".8"/>
+        <circle cx="72"  cy="48"  r=".6"/><circle cx="278" cy="32"  r=".6"/>
+      </g>
+    </svg>
+
+    <div class="body">
+      <div class="head">
+        <div class="type-tag" th:text="${type}">次卡</div>
+        <div class="brand" th:text="${shop}">示例钓场</div>
+        <div class="name" th:text="${title}">10次卡</div>
+        <div class="validity-top" th:text="${validity}">兑换后 30 天有效</div>
+      </div>
+      <div class="desc">
+        <span class="main"><small>¥</small><span th:text="${amountText}">800.00</span></span>
+      </div>
+      <div class="subtitle" th:text="${subtitle}">路亚垂钓 · 计次消费</div>
+      <div class="rows">
+        <div class="row" th:if="${code != null && !code.isEmpty()}"><span class="k">券码</span><span class="v" th:text="${code}">CPNxxxx</span></div>
+        <div class="row"><span class="k">使用方式</span><span class="v" th:text="${useHint}">到店出示本卡核销</span></div>
+      </div>
+      <div class="tip" th:text="${tip}">💡 到店出示本卡即可核销使用。</div>
+    </div>
+    <div class="foot">示例品牌 · 会员服务</div>
+  </div>
+</body>
+</html>

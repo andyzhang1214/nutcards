@@ -1,0 +1,22 @@
+# 构建上下文忽略项（减小镜像体积、避免把本地产物带进去）
+target/
+**/target/
+.git/
+.gitignore
+**/.DS_Store
+**/.idea/
+**/*.iml
+**/.workbuddy/
+**/node_modules/
+**/*.log
+**/*~
+
+# 运行时动态生成的图（云托管容器无状态，重启即丢，绝不能打进镜像）
+share-images/
+**/share-images/
+bounty-images/
+**/bounty-images/
+
+# 可选：不把本地 jar 打进镜像（Dockerfile 会从源码重新构建）
+# 如果你希望直接用本地已构建的 jar，请删除下一行
+# *.jar

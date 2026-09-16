@@ -1,0 +1,32 @@
+# ============================================================
+# 生产 Profile：application-prod.yml
+# 激活方式：环境变量 SPRING_PROFILES_ACTIVE=prod
+# 该 Profile 在默认 application.yml（已是 MySQL + Flyway）之上叠加：
+#   - 关闭 H2 控制台（默认 profile 已不启用 H2，这里再次兜底）
+#   - 开启反向代理头转发（云托管 / Nginx 终止 TLS 后透传真实协议与域名）
+#   - 关闭 demo 模式（wx.demo=false，走真实 wx.login）
+#   - 优雅停机，避免滚动发布/缩容时请求被截断
+# 数据库、JWT、微信参数仍由 application.yml 中的 ${ENV} 占位符从环境变量读取
+# ============================================================
+
+server:
+  # 在反向代理（云托管网关 / Nginx）之后正确识别 X-Forwarded-* 头
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  h2:
+    console:
+      enabled: false
+  jpa:
+    show-sql: false
+
+wx:
+  # 生产环境务必关闭 demo，使用真实微信登录
+  demo: ${WX_DEMO:false}
+
+admin:
+  # 生产务必通过环境变量 JWT_SECRET 设置强密钥
+  jwt-secret: ${JWT_SECRET:change-me-in-production-strong-secret}

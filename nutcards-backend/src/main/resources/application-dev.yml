@@ -1,0 +1,23 @@
+# 本地开发回退配置：使用 H2（MySQL 兼容模式），无需安装 MySQL 即可启动验证
+spring:
+  jpa:
+    defer-datasource-initialization: true   # 先让 Hibernate 建表，再执行 data.sql 种子
+    hibernate:
+      ddl-auto: create       # 开发环境由 Hibernate 自动建表（含新增的门店/优惠券/审计表）
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  datasource:
+    url: jdbc:h2:mem:nutcards;DB_CLOSE_DELAY=-1;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  flyway:
+    enabled: false           # 开发环境用 Hibernate 建表，不走 Flyway
+  sql:
+    init:
+      mode: always           # 执行 data.sql 写入种子数据
+  h2:
+    console:
+      enabled: true
+      path: /h2-console

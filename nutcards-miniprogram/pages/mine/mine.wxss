@@ -1,0 +1,249 @@
+.mine-page {
+  padding-top: 20rpx;
+}
+
+/* 头像区：顶部居中 */
+.profile-area {
+  text-align: center;
+  padding: 40rpx 0 24rpx;
+}
+.avatar-wrap {
+  position: relative;
+  display: inline-block;
+}
+.mine-avatar {
+  width: 130rpx;
+  height: 130rpx;
+  border-radius: 50%;
+  border: 6rpx solid #fff;
+  box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.1);
+}
+.level-badge {
+  position: absolute;
+  right: 0;
+  bottom: 6rpx;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: #005BE6;
+  color: #fff;
+  font-size: 20rpx;
+  text-align: center;
+  line-height: 40rpx;
+  border: 2rpx solid #fff;
+}
+.mine-avatar-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8e8e8;
+  font-size: 60rpx;
+  color: #bbb;
+}
+.muted { color: #999; }
+.mine-name {
+  font-size: 34rpx;
+  font-weight: 600;
+  margin-top: 16rpx;
+}
+.rights-tag {
+  display: inline-block;
+  margin-top: 16rpx;
+  background: linear-gradient(90deg, #4A9EFF, #005BE6);
+  color: #fff;
+  font-size: 24rpx;
+  padding: 8rpx 24rpx;
+  border-radius: 999rpx;
+}
+
+/* 会员卡摘要：与首页 banner 共用样式（见 app.wxss 的 .member-card / .mc-main / .mc-btn） */
+
+/* 优惠券行 */
+.coupon-row-card {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+}
+.coupon-label {
+  font-size: 32rpx;
+  font-weight: 600;
+  flex: 1;
+}
+.coupon-count {
+  font-size: 28rpx;
+  color: #666;
+}
+
+/* 菜单网格 */
+.menu-grid {
+  display: flex;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx 0;
+  margin-bottom: 24rpx;
+}
+.menu-item {
+  flex: 1;
+  text-align: center;
+}
+.menu-icon {
+  font-size: 48rpx;
+  margin-bottom: 10rpx;
+}
+.menu-name {
+  font-size: 26rpx;
+  color: #666;
+}
+
+/* 门店信息 */
+.shop-info {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 28rpx;
+}
+.si-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+}
+.si-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14rpx 0;
+  font-size: 26rpx;
+}
+.status {
+  color: #07c160;
+  background: #eaf9ef;
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+  margin-right: 16rpx;
+}
+
+/* 优惠券弹层 */
+.coupon-list {
+  padding: 8rpx 4rpx;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.coupon-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f5f8ff;
+  border: 1rpx solid #e3ecff;
+  border-radius: 12rpx;
+  padding: 22rpx 24rpx;
+  margin-bottom: 16rpx;
+}
+.coupon-item.claimable {
+  background: #fff5ea;
+  border-color: #ffd9a8;
+}
+.ci-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1f2329;
+}
+.ci-sub {
+  font-size: 22rpx;
+  margin-top: 6rpx;
+}
+.ci-claim {
+  font-size: 26rpx;
+  color: #fff;
+  background: #ff7d00;
+  padding: 8rpx 24rpx;
+  border-radius: 24rpx;
+}
+.ci-section {
+  font-size: 24rpx;
+  color: #6b7280;
+  margin: 12rpx 0 8rpx;
+}
+
+/* 充值记录 */
+.records-list { padding: 8rpx 4rpx 24rpx; max-height: 60vh; overflow-y: auto; }
+.record-item {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #f7faff; border: 1rpx solid #e3ecff; border-radius: 12rpx;
+  padding: 22rpx 24rpx; margin-bottom: 14rpx;
+}
+.ri-main { flex: 1; }
+.ri-title { font-size: 28rpx; font-weight: 600; color: #1f2329; }
+.ri-sub { font-size: 22rpx; margin-top: 4rpx; }
+.ri-right { text-align: right; }
+.ri-amount { font-size: 30rpx; font-weight: 700; color: #005BE6; }
+.ri-status { display: inline-block; font-size: 22rpx; margin-top: 4rpx; padding: 2rpx 10rpx; border-radius: 8rpx; }
+.ri-status.ok { background: #eaf9ef; color: #07c160; }
+.ri-status.wait { background: #fdf0f0; color: #e5484d; }
+
+/* 卡片详情 */
+.card-detail { padding: 14rpx 6rpx 24rpx; }
+.cd-name { font-size: 30rpx; font-weight: 700; color: #1f2329; }
+.cd-big { font-size: 72rpx; font-weight: 800; color: #005BE6; margin: 12rpx 0 4rpx; }
+.cd-unit { font-size: 26rpx; font-weight: 500; margin-left: 6rpx; }
+.cd-line { font-size: 24rpx; margin-top: 6rpx; }
+
+/* 卡券兑换 */
+.exchange-tip { font-size: 24rpx; margin-bottom: 20rpx; }
+.exchange-row {
+  display: flex;
+  align-items: center;
+  background: #f5f7fa;
+  border-radius: 16rpx;
+  padding: 8rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+.exchange-input { flex: 1; font-size: 32rpx; font-weight: 600; }
+
+/* 编辑资料 */
+.profile-avatar-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 8rpx 0 32rpx;
+}
+.profile-avatar-btn {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  border: none;
+  line-height: 1;
+  overflow: hidden;
+}
+.profile-avatar-btn::after { border: none; }
+.profile-avatar {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  background: #f5f7fa;
+}
+.profile-avatar-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 80rpx;
+  color: #c0c4cc;
+}
+.profile-avatar-tip { margin-top: 16rpx; font-size: 24rpx; }
+.profile-form { margin-bottom: 32rpx; }
+.profile-label { font-size: 26rpx; color: #606266; margin-bottom: 12rpx; }
+.profile-input {
+  width: 100%;
+  height: 88rpx;
+  background: #f5f7fa;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: 30rpx;
+  box-sizing: border-box;
+}
